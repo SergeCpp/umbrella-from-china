@@ -638,23 +638,10 @@ function item_init(item_key) {
 }
 
 function sing_init(sing_key) {
-  sing_keys.push(sing_key);
+    sing_keys.push(sing_key);
 }
 
-function init() {
-  document.querySelectorAll('pre[id]').forEach(pre_list => {
-    const coll_match = pre_list.id.match(/^coll(.*?)-song-list$/);
-    if   (coll_match) { coll_init(coll_match[1]); return; }
-
-    const item_match = pre_list.id.match(/^item(.*?)-song-list$/);
-    if   (item_match) { item_init(item_match[1]); return; }
-  });
-
-  document.querySelectorAll('[id^="sing"][id$="-song-player"]').forEach(sing_list => {
-    const sing_match = sing_list.id.match(/^sing(.*?)-song-player$/);
-    if   (sing_match) sing_init(sing_match[1]);
-  });
-
+function video_init() {
   players_video = Array.from(document.querySelectorAll('video'));
 
   if (!players_video.length) return;
@@ -759,6 +746,23 @@ function init() {
         player.currentTime =   time;
     }
   };
+}
+
+function init() {
+  document.querySelectorAll('pre[id]').forEach(pre_list => {
+    const coll_match = pre_list.id.match(/^coll(.*?)-song-list$/);
+    if   (coll_match) { coll_init(coll_match[1]); return; }
+
+    const item_match = pre_list.id.match(/^item(.*?)-song-list$/);
+    if   (item_match) { item_init(item_match[1]); return; }
+  });
+
+  document.querySelectorAll('[id^="sing"][id$="-song-player"]').forEach(sing_list => {
+    const sing_match = sing_list.id.match(/^sing(.*?)-song-player$/);
+    if   (sing_match) sing_init(sing_match[1]);
+  });
+
+  video_init();
 }
 
 /* Songs x Times */
