@@ -145,8 +145,13 @@ function scroll_to_view_timed(player) {
       setTimeout(scroll_to_view, timer_tick_interval, player); // for case of not rendered above
 }
 
-function poster_to_show(player) {
+function poster_to_show(player, end = false) {
   if (!player || (player.localName !== 'video') || !player.poster) return;
+
+  if (end) {
+    const poster_end = player.getAttribute("data-poster-end");
+    if   (poster_end)  player.poster           = poster_end;
+  }
 
   player.src = player.currentSrc; // reset video to show poster, with respect to preload="none"
 //player.load() alone also shows poster, but forces a load, so ignores preload="none"
@@ -1090,7 +1095,7 @@ function coll_check_video_ended(coll_key) {
   if  (!player) return;
   if  (!player.ended) return;
 
-  setTimeout(poster_to_show, timer_tick_interval, player); // give slack for end credits and song state showing
+  setTimeout(poster_to_show, timer_tick_interval, player, 'end'); // give slack for end credits and song state showing
 }
 
 /* Item */
@@ -1209,7 +1214,7 @@ function item_player_transitions(item_key) {
     if         (song_id_next) {
       goto_song(song_id_next);
     } else {
-      poster_to_show(player);
+      poster_to_show(player, 'end');
     }
   }
 }
@@ -1238,7 +1243,7 @@ function sing_timer_logic(sing_key) {
   if  (!player) return;
   if  (!player.ended) return;
 
-  poster_to_show(player);
+  poster_to_show(player, 'end');
 }
 
 function timer_logic() {
