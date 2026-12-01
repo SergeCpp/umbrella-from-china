@@ -148,7 +148,9 @@ function scroll_to_view_timed(player) {
 function poster_to_show(player, end = false) {
   if (!player || (player.localName !== 'video') || !player.poster) return;
 
-  if (end) {
+  if (end && !player.poster_end_checked) {
+              player.poster_end_checked = true;
+
     const poster_end = player.getAttribute("data-poster-end");
     if   (poster_end)  player.poster           = poster_end;
   }
