@@ -161,6 +161,14 @@ function poster_to_show(player, end = false) {
   scroll_to_view_timed(player);
 }
 
+function player_check_network(player) {
+  if   (!player) return;
+  if   ( player.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE) return; // 3
+  if   ( player.paused) return;
+
+         player.pause(); // can be in played state for an empty source
+}
+
 function player_to_play(player) {
   if (!player) return;
 
@@ -1061,9 +1069,7 @@ function coll_update_player_song_states(coll_key) {
   players.forEach(player => {
     if (!player) return;
 
-    if  (player.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) // 3
-      if (!player.paused) // can be played state for an empty source
-           player.pause();
+    player_check_network(player);
 
     const song_id = get_song_id_curr(player, "coll", coll_key);
     if  (!song_id)  return;
@@ -1181,16 +1187,18 @@ function item_update_time_current(item_key) {
 }
 
 function item_player_transitions(item_key) {
-  if(item_data[item_key].song_to_start) {
-     const song_id = item_data[item_key].song_to_start;
-     item_data[item_key].song_to_start = null;
-     goto_song(song_id);
-     return;
-  }
-
   const item_name = "item" + item_key;
   const player = document.getElementById(item_name + '-song-player');
   if  (!player) return;
+
+  const song_id = get_song_id_curr(player, "item", item_key);
+
+  const song_to_start = item_data[item_key].song_to_start;
+  if   (song_to_start) {
+        item_data[item_key].song_to_start = null;
+    if (song_id)  goto_song(song_to_start);
+    return;
+  }
                              // HTMLMediaElement.NETWORK_NO_SOURCE // 3
   if  ( player.paused) {     // HTMLMediaElement.NETWORK_LOADING   // 2
     if (player.networkState === HTMLMediaElement.NETWORK_IDLE) {   // 1
@@ -1198,13 +1206,9 @@ function item_player_transitions(item_key) {
     }
   } else { // played
     item_data[item_key].player_running = true;
-
-    if (player.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) { // 3
-        player.pause(); // can be played state for an empty source
-    }
+    player_check_network(player);
   }
 
-  const song_id = get_song_id_curr(player, "item", item_key);
   if  (!song_id) return;
   if  (item_data[item_key].song_states[song_id] !== "paused") return;
 
@@ -1243,8 +1247,10 @@ function item_timer_logic(item_key) {
 function sing_timer_logic(sing_key) {
   const player = document.getElementById('sing' + sing_key + '-song-player');
   if  (!player) return;
-  if  (!player.ended) return;
 
+  player_check_network(player);
+
+  if  (!player.ended) return;
   poster_to_show(player, 'end');
 }
 
