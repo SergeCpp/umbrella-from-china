@@ -700,14 +700,27 @@ function video_init() {
       if  ( fullscreen_element) return;
       if  (!player)             return;
 
-      const item_pre  =  "item";
-      const item_suf  = '-song-player';
-
       const player_id = player.id;
-      if  (!player_id.startsWith(item_pre) || !player_id.endsWith(item_suf)) return;
 
-      const item_key  = player_id.slice(item_pre.length, -item_suf.length);
-      const song_id   = get_song_id_curr(player, "item", item_key);
+      const coll_pre  =  "coll";
+      const item_pre  =  "item";
+      let   song_pre  =   null;
+
+      const coll_suf  = '-song-player-v';
+      const item_suf  = '-song-player';
+      let   song_suf  =   null;
+
+      if  ( player_id.startsWith(coll_pre)) song_pre = coll_pre;
+      if  ( player_id.startsWith(item_pre)) song_pre = item_pre;
+      if  (!song_pre) return;
+
+      if  ( player_id.endsWith  (coll_suf)) song_suf = coll_suf;
+      if  ( player_id.endsWith  (item_suf)) song_suf = item_suf;
+      if  (!song_suf) return;
+
+      const play_key  = player_id.slice(song_pre.length, -song_suf.length);
+      const play_type = song_pre;
+      const song_id   = get_song_id_curr(player, play_type, play_key);
       if  (!song_id)  return;
 
       const song      = document.getElementById(song_id);
@@ -717,10 +730,14 @@ function video_init() {
       if  (!playlist) return;
 
       if  (!player.paused) player.pause();
-
       if  (!playlist.open) playlist.open = true;
 
-      song.focus         ({ preventScroll: true });
+      if  ((play_type === coll_pre) && coll_data[play_key].buttons) {
+        const button  = song  .querySelector('span[role="button"]') ; // first button is for video
+        if   (button)   button.focus       ({ preventScroll: true });
+      }
+      else            { song  .focus       ({ preventScroll: true }); }
+
       song.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
