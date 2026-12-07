@@ -87,7 +87,7 @@ function player_most_visible() {
 }
 
 function scroll_to_view(player) {
-  if  (document.fullscreenElement) return;
+  if  ( document.fullscreenElement) return;
 
   if  (!player || (player.localName !== 'video')) return;
 
@@ -132,7 +132,7 @@ function scroll_to_view(player) {
 }
 
 function scroll_to_view_timed(player) {
-  if  (document.fullscreenElement) return;
+  if  ( document.fullscreenElement) return;
 
   if  (!player || (player.localName !== 'video')) return;
 
@@ -696,6 +696,35 @@ function video_init() {
 
     const player = player_most_visible();
 
+    if (event.code === 'KeyP') {
+      if  ( fullscreen_element) return;
+      if  (!player)             return;
+
+      const item_pre  =  "item";
+      const item_suf  = '-song-player';
+
+      const player_id = player.id;
+      if  (!player_id.startsWith(item_pre) || !player_id.endsWith(item_suf)) return;
+
+      const item_key  = player_id.slice(item_pre.length, -item_suf.length);
+      const song_id   = get_song_id_curr(player, "item", item_key);
+      if  (!song_id)  return;
+
+      const song      = document.getElementById(song_id);
+      if  (!song)     return;
+
+      const playlist  = song.closest('details');
+      if  (!playlist) return;
+
+      if  (!player.paused) player.pause();
+
+      if  (!playlist.open) playlist.open = true;
+
+      song.focus         ({ preventScroll: true });
+      song.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     if (event.code === 'KeyM') {
       if (player) player.muted = !player.muted;
       return;
@@ -706,13 +735,17 @@ function video_init() {
         player,
         fullscreen_element ? false : 'controls',
         fullscreen_element ? false : 'scroll');
-
       return;
     }
 
     if (event.code !== 'KeyF') return;
 
-    if (fullscreen_element) { document.exitFullscreen(); return; }
+    if (fullscreen_element) {
+        document.exitFullscreen()
+          .then (() => {})
+          .catch(() => {});
+        return;
+    }
 
     if (player) {
         player.requestFullscreen()
