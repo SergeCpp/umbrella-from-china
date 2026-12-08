@@ -87,7 +87,7 @@ function player_most_visible() {
 }
 
 function scroll_to_view(player) {
-  if  ( document.fullscreenElement) return;
+  if  (document.fullscreenElement) return;
 
   if  (!player || (player.localName !== 'video')) return;
 
@@ -132,7 +132,7 @@ function scroll_to_view(player) {
 }
 
 function scroll_to_view_timed(player) {
-  if  ( document.fullscreenElement) return;
+  if  (document.fullscreenElement) return;
 
   if  (!player || (player.localName !== 'video')) return;
 
@@ -694,33 +694,32 @@ function video_init() {
       return;
     }
 
+    const e_code = event.code;
+    if (!['KeyP', 'KeyM', 'KeyK', 'KeyF'].includes(e_code)) return;
+
     const player = player_most_visible();
 
-    if (event.code === 'KeyP') {
-      if  ( fullscreen_element) return;
-      if  (!player)             return;
+    if (e_code === 'KeyP') {
+      if (fullscreen_element) return;
+      if (!player)            return;
 
-      const player_id = player.id;
+      const   type_pre    = 4;
+      let     data_suf;
 
-      const coll_pre  =  "coll";
-      const item_pre  =  "item";
-      let   song_pre  =   null;
+      const   player_id   = player.id;
+      const   player_type = player_id.slice(0, type_pre);
 
-      const coll_suf  = '-song-player-v';
-      const item_suf  = '-song-player';
-      let   song_suf  =   null;
+      switch (player_type) {
+        case "coll": data_suf = '-song-player-v'; break;
+        case "item": data_suf = '-song-player';   break;
 
-      if  ( player_id.startsWith(coll_pre)) song_pre = coll_pre;
-      if  ( player_id.startsWith(item_pre)) song_pre = item_pre;
-      if  (!song_pre) return;
+        default: return; // Not handled player type
+      }
 
-      if  ( player_id.endsWith  (coll_suf)) song_suf = coll_suf;
-      if  ( player_id.endsWith  (item_suf)) song_suf = item_suf;
-      if  (!song_suf) return;
+      if  (!player_id.endsWith(data_suf)) return;
 
-      const play_key  = player_id.slice(song_pre.length, -song_suf.length);
-      const play_type = song_pre;
-      const song_id   = get_song_id_curr(player, play_type, play_key);
+      const data_key  = player_id.slice (type_pre, -data_suf.length);
+      const song_id   = get_song_id_curr(player, player_type, data_key);
       if  (!song_id)  return;
 
       const song      = document.getElementById(song_id);
@@ -732,7 +731,7 @@ function video_init() {
       if  (!player.paused) player.pause();
       if  (!playlist.open) playlist.open = true;
 
-      if  ((play_type === coll_pre) && coll_data[play_key].buttons) {
+      if  ((player_type === "coll") && coll_data[data_key].buttons) {
         const button  = song  .querySelector('span[role="button"]') ; // first button is for video
         if   (button)   button.focus       ({ preventScroll: true });
       }
@@ -742,12 +741,12 @@ function video_init() {
       return;
     }
 
-    if (event.code === 'KeyM') {
+    if (e_code === 'KeyM') {
       if (player) player.muted = !player.muted;
       return;
     }
 
-    if (event.code === 'KeyK') {
+    if (e_code === 'KeyK') {
       player_toggle_play(
         player,
         fullscreen_element ? false : 'controls',
@@ -755,7 +754,7 @@ function video_init() {
       return;
     }
 
-    if (event.code !== 'KeyF') return;
+    if (e_code !== 'KeyF') return;
 
     if (fullscreen_element) {
         document.exitFullscreen()
