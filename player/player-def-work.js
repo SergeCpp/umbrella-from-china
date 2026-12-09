@@ -61,32 +61,74 @@ const sing_keys             = [];    // "", '2', '3', etc.
 
 /* Player Control */
 
-function player_most_visible() {
+function get_song_curr(player) {
+  if   (!player)     return null;
+
+  const  type_pre    = 4;
+
+  const  player_id   = player.id;
+  const  player_beg  = player_id.indexOf('-song-player');
+  if    (player_beg === -1) return null;
+
+  const  player_type = player_id.slice(0, type_pre);
+  if   ((player_type !== "coll") && (player_type !== "item")) return null; // not handled player type
+
+  const  data_key    = player_id.slice (type_pre, player_beg);
+  const  song_id     = get_song_id_curr(player, player_type, data_key);
+  if   (!song_id)    return null;
+
+  const  song        = document.getElementById(song_id);
+  if   (!song)       return null;
+
+  return { song, player_type, data_key };
+}
+
+function get_playlist(player) {
+  if   (!player)    return null;
+
+  const  player_id  = player.id;
+  const  player_beg = player_id.indexOf('-song-player');
+  if    (player_beg === -1) return null;
+
+  const  pre_id     = player_id.slice(0, player_beg) + '-song-list';
+  const  pre        = document.getElementById(pre_id);
+  if   (!pre)       return null;
+
+  const  playlist   = pre.closest('details');
+  return playlist;
+}
+
+function player_most_visible(add_playlist = false) {
   if (document.fullscreenElement) return document.fullscreenElement; // assume it is player
 
-  let       player  =   null;
-  let       visible =   0;
+  let       player   =  null;
+  let       visible  =  0;
 
-  const   w_height  =   window.innerHeight;
+  const   w_height   =  window.innerHeight;
 
   players_video.forEach(p => {
-    const p_rect    =   p.getBoundingClientRect();
+    const p_rect     =  p.getBoundingClientRect();
 
-    const p_top     =   p_rect.top;
-    const p_bottom  =   p_rect.bottom;
+    const p_top      =  p_rect.top;
+    let   p_bottom   =  p_rect.bottom;
 
-    const p_visible =   Math.min(p_bottom, w_height) - Math.max(p_top, 0);
+    if (add_playlist) {
+      const playlist =  get_playlist(p);          // use "song-list" div
+      if   (playlist && playlist.open) p_bottom = playlist.parentElement.getBoundingClientRect().bottom;
+    }
 
-    if     (visible <   p_visible) {
-            visible =   p_visible;
-            player  =   p;
+    const p_visible  =  Math.min(p_bottom, w_height) - Math.max(p_top, 0);
+
+    if     (visible  <  p_visible) {
+            visible  =  p_visible;
+            player   =  p;
     }
   });
 
   return player;
 }
 
-function scroll_to_view(player) {
+function scroll_to_view(player, instant = false) {
   if  (document.fullscreenElement) return;
 
   if  (!player || (player.localName !== 'video')) return;
@@ -128,7 +170,7 @@ function scroll_to_view(player) {
               ? 'end'
               : 'start'; // 'start' is better overall than 'center'
 
-  player.scrollIntoView({ behavior: 'smooth', block });
+  player.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block });
 }
 
 function scroll_to_view_timed(player) {
@@ -382,11 +424,35 @@ function kb_arrows(e) {
   }
 }
 
-function mou(e, pl) { const song = e.target.closest('span.song-line[id]');
-                                          if(song)                       { goto_song(song.id, pl); } }
-function kbu(e, pl) { const k    = e.key; if(k === 'Enter' || k === ' ') { mou      (e,       pl); } }
-function kbd(e)     { const k    = e.key; if(k === 'Enter' || k === ' ') { e.preventDefault();     }
-                                          else                           { kb_arrows(e);           } }
+function kbm(event) {
+  return event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+}
+
+function mou(event, pl) {
+  const  song = event.target.closest('span.song-line[id]');
+  if   (!song)  return;
+
+  goto_song(song.id, pl);
+}
+
+function kbu(event, pl) {
+  if    (kbm(event)) return;
+
+  const  key = event.key;
+  if   ((key !== 'Enter') && (key !== ' ')) return;
+
+  mou (event, pl);
+}
+
+function kbd(event) {
+  const  key = event.key;
+  if   ((key !== 'Enter') && (key !== ' ')) { kb_arrows(event); return; }
+
+  if    (kbm(event) && !((key === ' ') && event.shiftKey)) return;
+
+  event .preventDefault();
+}
+
 /* Initialization */
 
 function make_hms              (seconds) {
@@ -682,13 +748,13 @@ function video_init() {
   });
 
   document.onkeyup = event => {
-    if ( event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (kbm(event) && !((event.code === 'KeyP') && event.shiftKey)) return;
 
     const fullscreen_element = document.fullscreenElement;
 
     if ((event.key === 'Enter') || (event.key === ' ')) {
       const  player =   fullscreen_element;
-      if   (!player || (player === event.target)) return;
+      if   (!player || (event.target === player)) return;
 
       player_toggle_play(player);
       return;
@@ -697,39 +763,50 @@ function video_init() {
     const e_code = event.code;
     if (!['KeyP', 'KeyM', 'KeyK', 'KeyF'].includes(e_code)) return;
 
-    const player = player_most_visible();
+    const player = player_most_visible(e_code === 'KeyP');
 
     if (e_code === 'KeyP') {
-      if (fullscreen_element) return;
-      if (!player)            return;
+      if  (fullscreen_element) return;
+      if  (!player)            return;
 
-      const   type_pre    = 4;
-      let     data_suf;
+      const playlist = get_playlist(player);
+      if  (!playlist)  return;
 
-      const   player_id   = player.id;
-      const   player_type = player_id.slice(0, type_pre);
+      clearTimeout(playlist.waiting_to_close);
 
-      switch (player_type) {
-        case "coll": data_suf = '-song-player-v'; break;
-        case "item": data_suf = '-song-player';   break;
+      if  (event.shiftKey) {
+        const pl_rect = player.getBoundingClientRect();
+        const pl_mid  = (pl_rect.top + pl_rect.bottom) / 2;
+        const pl_half = (pl_rect.bottom - pl_rect.top) / 2;
+        const vi_mid  = window.innerHeight / 2;
+        const vi_half = vi_mid;
+        const pl_dist = Math.abs(pl_mid - vi_mid) - (pl_half + vi_half);
+        const vi_dist = window.innerHeight * 2;
+        const is_far  = pl_dist > vi_dist;
 
-        default: return; // Not handled player type
+        if (playlist.open) {
+          if  (is_far)                                      { playlist.open = false; }
+          else playlist.waiting_to_close = setTimeout(() => { playlist.open = false; }, timer_tick_interval);
+        }
+
+        scroll_to_view(player, is_far);
+        return;
       }
-
-      if  (!player_id.endsWith(data_suf)) return;
-
-      const data_key  = player_id.slice (type_pre, -data_suf.length);
-      const song_id   = get_song_id_curr(player, player_type, data_key);
-      if  (!song_id)  return;
-
-      const song      = document.getElementById(song_id);
-      if  (!song)     return;
-
-      const playlist  = song.closest('details');
-      if  (!playlist) return;
 
       if  (!player.paused) player.pause();
       if  (!playlist.open) playlist.open = true;
+
+      const curr = get_song_curr(player);
+
+      if  (!curr) {
+        const summary = playlist.querySelector('summary');
+        if   (summary)  summary .focus       ({ preventScroll: true });
+
+        playlist.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' }); // to "song-list" div
+        return;
+      }
+
+      const { song, player_type, data_key } = curr;
 
       if  ((player_type === "coll") && coll_data[data_key].buttons) {
         const button  = song  .querySelector('span[role="button"]') ; // first button is for video
@@ -771,7 +848,7 @@ function video_init() {
   };
 
   document.onkeydown = event => {
-    if  ( event.ctrlKey || event.altKey || event.metaKey) return;
+    if  (kbm(event) && !event.shiftKey) return;
 
     if  ((event.key === 'Enter') || (event.key === ' ')) {
       if (event.shiftKey) return;
