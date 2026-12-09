@@ -128,6 +128,21 @@ function player_most_visible(add_playlist = false) {
   return player;
 }
 
+function is_far_from_window(element) {
+  if   (!element) return undefined;
+
+  const  el_rect  = element.getBoundingClientRect();
+  const  el_mid   = (el_rect.top + el_rect.bottom) / 2;
+  const  el_half  = (el_rect.bottom - el_rect.top) / 2;
+  const  vi_mid   = window.innerHeight / 2;
+  const  vi_half  = vi_mid;
+  const  el_dist  = Math.abs(el_mid - vi_mid) - (el_half + vi_half);
+  const  vi_dist  = window.innerHeight * 2;
+  const  is_far   = el_dist > vi_dist;
+
+  return is_far;
+}
+
 function scroll_to_view(player, instant = false) {
   if  (document.fullscreenElement) return;
 
@@ -424,8 +439,12 @@ function kb_arrows(e) {
   }
 }
 
-function kbm(event) {
-  return event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+function kbm (event,  shift_pass = null) {
+  const  shift_skip = shift_pass && ((event.code === shift_pass) || (event.key === shift_pass));
+
+  if    (shift_skip)  return event.ctrlKey || event.altKey || event.metaKey;
+
+  return event.shiftKey   || event.ctrlKey || event.altKey || event.metaKey;
 }
 
 function mou(event, pl) {
@@ -448,7 +467,7 @@ function kbd(event) {
   const  key = event.key;
   if   ((key !== 'Enter') && (key !== ' ')) { kb_arrows(event); return; }
 
-  if    (kbm(event) && !((key === ' ') && event.shiftKey)) return;
+  if    (kbm(event, ' ')) return;
 
   event .preventDefault();
 }
@@ -456,7 +475,7 @@ function kbd(event) {
 /* Initialization */
 
 function make_hms              (seconds) {
-   const secs_int = Math.round (seconds); // To the nearest whole second
+   const secs_int = Math.round (seconds); // to the nearest whole second
 
    const      h   = Math.floor (secs_int / 3600);
    const       m  = Math.floor((secs_int % 3600) / 60);
@@ -748,7 +767,7 @@ function video_init() {
   });
 
   document.onkeyup = event => {
-    if (kbm(event) && !((event.code === 'KeyP') && event.shiftKey)) return;
+    if (kbm(event, 'KeyP')) return;
 
     const fullscreen_element = document.fullscreenElement;
 
@@ -775,14 +794,7 @@ function video_init() {
       clearTimeout(playlist.waiting_to_close);
 
       if  (event.shiftKey) {
-        const pl_rect = player.getBoundingClientRect();
-        const pl_mid  = (pl_rect.top + pl_rect.bottom) / 2;
-        const pl_half = (pl_rect.bottom - pl_rect.top) / 2;
-        const vi_mid  = window.innerHeight / 2;
-        const vi_half = vi_mid;
-        const pl_dist = Math.abs(pl_mid - vi_mid) - (pl_half + vi_half);
-        const vi_dist = window.innerHeight * 2;
-        const is_far  = pl_dist > vi_dist;
+        const  is_far = is_far_from_window(player);
 
         if (playlist.open) {
           if  (is_far)                                      { playlist.open = false; }
@@ -814,7 +826,8 @@ function video_init() {
       }
       else            { song  .focus       ({ preventScroll: true }); }
 
-      song.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const is_far      = is_far_from_window(song);
+      song .scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block: 'center' });
       return;
     }
 
