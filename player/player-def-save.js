@@ -441,8 +441,8 @@ function kb_arrows(e) {
   }
 }
 
-function kbm (event,  shift_pass = null) {
-  const  shift_skip = shift_pass && ((event.code === shift_pass) || (event.key === shift_pass));
+function kbm (event,  shift_code  = null) {
+  const  shift_skip = shift_code && (event.code === shift_code);
 
   if    (shift_skip)  return event.ctrlKey || event.altKey || event.metaKey;
 
@@ -469,7 +469,7 @@ function kbd(event) {
   const  key = event.key;
   if   ((key !== 'Enter') && (key !== ' ')) { kb_arrows(event); return; }
 
-  if    (kbm(event, ' ')) return;
+  if    (kbm(event, 'Space')) return;
 
   event .preventDefault();
 }
@@ -830,19 +830,29 @@ function video_init() {
       }
       else            { song  .focus       ({ preventScroll: true }); }
 
-      let   dest   =  song;
-      let   block  = 'center';
+      let   dest;
+      let   block;
 
-      const s_rect =  song     .getBoundingClientRect();
-      const c_rect =  container.getBoundingClientRect();
+      const s_rect   = song     .getBoundingClientRect();
+      const c_rect   = container.getBoundingClientRect();
 
-      if      ((c_rect.bottom - s_rect.top) < window.innerHeight) {
+      const s_center = (s_rect.top + s_rect.bottom) / 2;
+
+      if   (c_rect.height < window.innerHeight) {
         dest  =  container;
         block = 'end';
       }
-      else if ((s_rect.bottom - c_rect.top) < window.innerHeight) {
+      else if  ((s_center      - c_rect.top) < (window.innerHeight / 2)) {
         dest  =  container;
         block = 'start';
+      }
+      else if  ((c_rect.bottom - s_center  ) < (window.innerHeight / 2)) {
+        dest  =  container;
+        block = 'end';
+      }
+      else {
+        dest  =  song;
+        block = 'center';
       }
 
       const is_far = is_far_from_window(song);
