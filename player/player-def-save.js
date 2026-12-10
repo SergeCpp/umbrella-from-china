@@ -134,8 +134,10 @@ function is_far_from_window(element) {
   const  el_rect  = element.getBoundingClientRect();
   const  el_mid   = (el_rect.top + el_rect.bottom) / 2;
   const  el_half  = (el_rect.bottom - el_rect.top) / 2;
+
   const  vi_mid   = window.innerHeight / 2;
   const  vi_half  = vi_mid;
+
   const  el_dist  = Math.abs(el_mid - vi_mid) - (el_half + vi_half);
   const  vi_dist  = window.innerHeight * 2;
   const  is_far   = el_dist > vi_dist;
@@ -808,13 +810,15 @@ function video_init() {
       if  (!player.paused) player.pause();
       if  (!playlist.open) playlist.open = true;
 
-      const curr = get_song_curr(player);
+      const container = playlist.parentElement; // "song-list" div
+      const curr      = get_song_curr (player);
 
       if  (!curr) {
         const summary = playlist.querySelector('summary');
         if   (summary)  summary .focus       ({ preventScroll: true });
 
-        playlist.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' }); // to "song-list" div
+        const is_far  = is_far_from_window(summary);
+        container.scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block: 'start' });
         return;
       }
 
@@ -826,8 +830,23 @@ function video_init() {
       }
       else            { song  .focus       ({ preventScroll: true }); }
 
-      const is_far      = is_far_from_window(song);
-      song .scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block: 'center' });
+      let   dest   =  song;
+      let   block  = 'center';
+
+      const s_rect =  song     .getBoundingClientRect();
+      const c_rect =  container.getBoundingClientRect();
+
+      if      ((c_rect.bottom - s_rect.top) < window.innerHeight) {
+        dest  =  container;
+        block = 'end';
+      }
+      else if ((s_rect.bottom - c_rect.top) < window.innerHeight) {
+        dest  =  container;
+        block = 'start';
+      }
+
+      const is_far = is_far_from_window(song);
+      dest.scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block });
       return;
     }
 
