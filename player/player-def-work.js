@@ -201,6 +201,7 @@ function scroll_to_view_timed(player) {
     requestAnimationFrame(() =>
       setTimeout(scroll_to_view, 0, player))); // for case of rendered with small delay
 
+  player.waiting_to_scroll =
       setTimeout(scroll_to_view, timer_tick_interval, player); // for case of not rendered above
 }
 
@@ -808,6 +809,8 @@ function video_init() {
       }
 
       if  (!player.paused) player.pause();
+      clearTimeout(player.waiting_to_scroll);
+
       if  (!playlist.open) playlist.open = true;
 
       const container = playlist.parentElement; // "song-list" div
