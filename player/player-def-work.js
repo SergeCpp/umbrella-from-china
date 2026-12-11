@@ -813,14 +813,17 @@ function video_init() {
       if  (!playlist.open) playlist.open = true;
 
       const container = playlist.parentElement; // "song-list" div
-      const curr      = get_song_curr (player);
+      const cont_rect = container.getBoundingClientRect();
+      const cont_fit  = cont_rect.height < window.innerHeight;
+
+      const curr      = get_song_curr(player);
 
       if  (!curr) {
         const summary = playlist.querySelector('summary');
         if   (summary)  summary .focus       ({ preventScroll: true });
 
         const is_far  = is_far_from_window(summary);
-        container.scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block: 'start' });
+        container.scrollIntoView({ behavior: is_far ? 'instant' : 'smooth', block: cont_fit ? 'end' : 'start' });
         return;
       }
 
@@ -835,20 +838,18 @@ function video_init() {
       let   dest;
       let   block;
 
-      const s_rect   = song     .getBoundingClientRect();
-      const c_rect   = container.getBoundingClientRect();
+      const song_rect   = song.getBoundingClientRect();
+      const song_center = (song_rect.top + song_rect.bottom) / 2;
 
-      const s_center = (s_rect.top + s_rect.bottom) / 2;
-
-      if   (c_rect.height < window.innerHeight) {
+      if   (cont_fit) {
         dest  =  container;
         block = 'end';
       }
-      else if  ((s_center      - c_rect.top) < (window.innerHeight / 2)) {
+      else if  ((song_center      - cont_rect.top) < (window.innerHeight / 2)) {
         dest  =  container;
         block = 'start';
       }
-      else if  ((c_rect.bottom - s_center  ) < (window.innerHeight / 2)) {
+      else if  ((cont_rect.bottom - song_center  ) < (window.innerHeight / 2)) {
         dest  =  container;
         block = 'end';
       }
