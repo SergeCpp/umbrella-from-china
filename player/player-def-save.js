@@ -797,12 +797,11 @@ function video_init() {
       clearTimeout(playlist.waiting_to_close);
 
       if  (event.shiftKey) {
-        const  is_far = is_far_from_window(player);
+        if  (!playlist.open) return;
 
-        if (playlist.open) {
-          if  (is_far)                                      { playlist.open = false; }
-          else playlist.waiting_to_close = setTimeout(() => { playlist.open = false; }, timer_tick_interval);
-        }
+        const is_far = is_far_from_window(player);
+        if   (is_far)                                      { playlist.open = false; }
+        else  playlist.waiting_to_close = setTimeout(() => { playlist.open = false; }, timer_tick_interval);
 
         scroll_to_view(player, is_far);
         return;
