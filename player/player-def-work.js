@@ -253,6 +253,23 @@ function player_toggle_play(player, controls = false, scroll = false) {
   player_to_play(player);
 }
 
+function  goto_song_step(player, step) {
+  if    (!player) return;
+
+  const   curr    = get_song_curr(player);
+  if    (!curr)   return;
+
+  const { song, player_type, data_key } = curr;
+
+  const   song_id_step  = get_song_id_step(song.id, player_type, data_key, step);
+  if    (!song_id_step) return;
+
+  switch (player_type) {
+    case "coll": goto_song(song_id_step, 'v'); return;
+    case "item": goto_song(song_id_step);      return;
+  }
+}
+
 function goto_song(song_id, pl) {
   if(!song_id) return;
 
@@ -783,9 +800,9 @@ function video_init() {
     }
 
     const e_code = event.code;
-    if (!['KeyP', 'KeyM', 'KeyK', 'KeyF'].includes(e_code)) return;
+    if (!['KeyP', 'KeyN', 'KeyM', 'KeyK', 'KeyF', 'KeyB'].includes(e_code)) return;
 
-    const player = player_most_visible(e_code === 'KeyP');
+    const player = player_most_visible(e_code !== 'KeyF');
 
     if (e_code === 'KeyP') {
       if  (fullscreen_element) return;
@@ -863,6 +880,9 @@ function video_init() {
       return;
     }
 
+    if (e_code === 'KeyB') { goto_song_step(player, -1); return; }
+    if (e_code === 'KeyN') { goto_song_step(player, +1); return; }
+
     if (e_code === 'KeyM') {
       if (player) player.muted = !player.muted;
       return;
@@ -905,10 +925,11 @@ function video_init() {
       return;
     }
 
-    const code_cp = (event.code === 'Comma') || (event.code === 'Period');
-    const code_jl = (event.code === 'KeyJ' ) || (event.code === 'KeyL'  );
+    const code_beg = (event.code === 'Digit0') || (event.code === 'Numpad0');
+    const code_cp  = (event.code === 'Comma' ) || (event.code === 'Period' );
+    const code_jl  = (event.code === 'KeyJ'  ) || (event.code === 'KeyL'   );
 
-    if  (!code_cp && !code_jl) return;
+    if  (!code_beg && !code_cp && !code_jl) return;
 
     const player =  player_most_visible();
     if  (!player || player.ended || !player.duration || player.seeking) return;
@@ -921,6 +942,21 @@ function video_init() {
     const ofs_jl =   event.shiftKey ? 30   : 5;
 
     switch (event.code) {
+      case 'Digit0' :
+      case 'Numpad0':
+        if (player.id.startsWith("coll")) {
+          const   curr  = get_song_curr(player);
+          if    (!curr) return;
+
+          const { song, data_key: coll_key } = curr;
+
+          time  = coll_data[coll_key].song_begins[song.id];
+        }
+        else {
+          time  = 0;
+        }
+        break;
+
       case 'Comma'  : time = Math.max(time - ofs_cp, 0);               break;
       case 'Period' : time = Math.min(time + ofs_cp, player.duration); break;
 
@@ -1012,38 +1048,44 @@ function coll_is_time_in_song_test() {
 */
 
 // key is coll_key or item_key
-function get_song_id_next(song_id, player_type, key) {
+function get_song_id_step(song_id, player_type, key, step) {
   if (!song_id) return null;
 
   if (player_type === "coll") {
-    const  coll_key = key;
-    const  song_id_num = coll_data[coll_key].song_order.indexOf(song_id);
-    if    (song_id_num === -1) return null;
+    const  coll_key         = key;
+    const  song_order       = coll_data[coll_key].song_order;
 
-    const  song_id_num_next = song_id_num + 1;
-    if    (song_id_num_next >= coll_data[coll_key].song_order.length) return null;
+    const  song_id_num      = song_order.indexOf(song_id);
+    if    (song_id_num    === -1) return null;
 
-    const  song_id_next = coll_data[coll_key].song_order[song_id_num_next];
-    if   (!song_id_next) return null;
+    const  song_id_num_step = song_id_num + step;
+    if   ((song_id_num_step < 0) || (song_id_num_step >= song_order.length)) return null;
 
-    return song_id_next;
+    const  song_id_step     = song_order[song_id_num_step];
+    if   (!song_id_step)    return null;
+
+    return song_id_step;
   }
 
   if (player_type === "item") {
-    const  item_key = key;
-    const  song_id_match = song_id.match(/^(item.*?-)(\d+)$/); // song_id format: item?-#
-    if   (!song_id_match) return null;
+    const  item_key         = key;
+
+    const  song_id_match    = song_id.match(/^(item.*?-)(\d+)$/); // song_id format: item?-#
+    if   (!song_id_match)   return null;
 
     const  song_id_num      = song_id_match[2];
-    const  song_id_num_next = String(parseInt(song_id_num, 10) + 1).padStart(song_id_num.length, '0');
-    const  song_id_next     = song_id_match[1] + song_id_num_next;
-    if   (!item_data[item_key].song_file_names[song_id_next]) return null;
+    const  song_id_num_step = String(parseInt(song_id_num, 10) + step).padStart(song_id_num.length, '0');
+    const  song_id_step     = song_id_match[1] + song_id_num_step;
+    if   (!item_data[item_key].song_file_names[song_id_step]) return null;
 
-    return song_id_next;
+    return song_id_step;
   }
 
   return null;
 }
+
+function get_song_id_prev(song_id, player_type, key) { return get_song_id_step(song_id, player_type, key, -1); }
+function get_song_id_next(song_id, player_type, key) { return get_song_id_step(song_id, player_type, key, +1); }
 
 // key is coll_key or item_key
 function get_song_id_curr(player, player_type, key) {
