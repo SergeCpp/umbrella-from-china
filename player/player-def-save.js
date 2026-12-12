@@ -820,9 +820,8 @@ function video_init() {
     if  (!['KeyR', 'KeyP', 'KeyN', 'KeyM', 'KeyK', 'KeyF', 'KeyB',
            'MediaPlayPause', 'MediaStop', 'MediaTrackPrevious', 'MediaTrackNext'].includes(e_code)) return;
 
-    event.preventDefault();
-
     const player = player_most_visible(e_code !== 'KeyF');
+    if   (player)  event.preventDefault();
 
     if (e_code === 'KeyP') {
       if  (fullscreen_element) return;
@@ -920,7 +919,7 @@ function video_init() {
 
     if  (e_code === 'MediaStop') {
       if (!player) return;
-      if (!player.paused) player.pause();
+      if (!player .paused) player.pause();
 
       poster_to_show(player, !'end', !'scroll');
       return;
@@ -1091,13 +1090,13 @@ function  get_song_id_random(song_id, player_type, key) {
   if    (!song_list) return null;
 
   const   count      = song_list.length;
-  if     (count      < 2) return null;
+  if     (count      <  2) return null;
 
   const   curr_idx   = song_list.indexOf(song_id);
-  if     (curr_idx === -1) return song_list[Math.floor(Math.random() * count)];
+  if     (curr_idx === -1) return null;
 
   let     rand_idx   = Math.floor(Math.random() * (count - 1));
-  if     (rand_idx  >= curr_idx) rand_idx++;
+  if     (rand_idx  >= curr_idx)  rand_idx++;
 
   return  song_list[rand_idx];
 }
@@ -1117,8 +1116,6 @@ function get_song_id_step(song_id, player_type, key, step) {
     if   ((song_id_num_step  < 0) || (song_id_num_step >= song_order.length)) return null;
 
     const  song_id_step      = song_order[song_id_num_step];
-    if   (!song_id_step)     return null;
-
     return song_id_step;
   }
 
@@ -1131,6 +1128,7 @@ function get_song_id_step(song_id, player_type, key, step) {
     const  song_id_num       = song_id_match[2];
     const  song_id_num_step  = String(parseInt(song_id_num, 10) + step).padStart(song_id_num.length, '0');
     const  song_id_step      = song_id_match[1] + song_id_num_step;
+
     if   (!item_data[item_key].song_file_names[song_id_step]) return null;
 
     return song_id_step;
