@@ -1446,17 +1446,18 @@ function item_update_song_states(item_key) {
 
 function item_update_song_cover(item_key) {
   const item_name = "item" + item_key;
+
   const cover = document.getElementById(item_name + '-song-cover');
-  if  (!cover) return;
+  if  (!cover)  return;
 
   const player = document.getElementById(item_name + '-song-player');
-  if  (!player) return;
+  if  (!player)  return;
 
   const song_id = get_song_id_curr(player, "item", item_key);
-  if  (!song_id) return;
+  if  (!song_id)  return;
 
   const song_id_match = song_id.match(/^(item.*?-)(\d+)$/); // song_id format: item?-#
-  if  (!song_id_match) return;
+  if  (!song_id_match)  return;
 
   const song_id_num = song_id_match[2];
 
@@ -1468,19 +1469,19 @@ function item_update_song_cover(item_key) {
   const cover_url_avif = cover_url_base + ".avif";
   const cover_url_jpg  = cover_url_base + ".jpg";
 
-  const cover_a = cover.querySelector('a');
-  if   (cover_a && (cover_a.href !== cover_url_jpg)) {
-                    cover_a.href   = cover_url_jpg;
+  const cover_a =   cover.querySelector('a');
+  if   (cover_a && !cover_a.href.endsWith(cover_url_jpg)) { // href is expanded
+                    cover_a.href        = cover_url_jpg;
   }
 
-  const cover_source = cover.querySelector('source[type="image/avif"]');
-  if   (cover_source && (cover_source.srcset !== cover_url_avif)) {
+  const cover_source =   cover.querySelector('source[type="image/avif"]');
+  if   (cover_source && (cover_source.srcset !== cover_url_avif)) { // srcset as written
                          cover_source.srcset   = cover_url_avif;
   }
 
-  const cover_img = cover.querySelector('img');
-  if   (cover_img && (cover_img.src !== cover_url_jpg)) {
-                      cover_img.src   = cover_url_jpg;
+  const cover_img =   cover.querySelector('img');
+  if   (cover_img && !cover_img.src.endsWith(cover_url_jpg)) { // src is expanded
+                      cover_img.src        = cover_url_jpg;
   }
 }
 
