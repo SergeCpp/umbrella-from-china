@@ -49,6 +49,7 @@ const item_data             = {};    // [item_key] = {
 
 //    item_player_load_time = 0;     //  milliseconds
 //    item_player_running   = false; //  true if started
+//    item_random_next      = false; //  true if random
 //    item_song_to_start    = null;  //  song_id to start at next timer tick
 //    item_song_states      = {};    // [song_id]        = state: "played" / "paused", can be 0..1 states
 //    item_song_base_time   = {};    // [song_id]        = seconds, song start time in playlist
@@ -60,6 +61,23 @@ const item_data             = {};    // [item_key] = {
 const sing_keys             = [];    // "", '2', '3', etc.
 
 /* Player Control */
+
+function get_item_data_key(player) {
+  if   (!player)       return null;
+
+  const  type_pre      = 4;
+
+  const  player_id     = player.id;
+  if   (!player_id.startsWith("item")) return null;
+
+  const  player_beg    = player_id.indexOf('-song-player');
+  if    (player_beg   === -1) return null;
+
+  const  item_key      = player_id.slice(type_pre, player_beg);
+  const  item_data_key = item_data[item_key];
+
+  return item_data_key;
+}
 
 function get_song_curr(player) {
   if   (!player)     return null;
@@ -106,6 +124,8 @@ function player_most_visible(add_playlist = false) {
 
   const   w_height   =  window.innerHeight;
 
+  const     eps      =  0.5; // see scroll_to_view
+
   players_video.forEach(p => {
     const p_rect     =  p.getBoundingClientRect();
 
@@ -119,7 +139,7 @@ function player_most_visible(add_playlist = false) {
 
     const p_visible  =  Math.min(p_bottom, w_height) - Math.max(p_top, 0);
 
-    if     (visible  <  p_visible) {
+    if     (visible  < (p_visible - eps)) {
             visible  =  p_visible;
             player   =  p;
     }
@@ -164,12 +184,12 @@ function scroll_to_view(player, instant = false) {
 
   // For player within window scroll to start anyway
   //
-  //  ((p_top > 0 - eps) && (p_bottom < w_height + eps))
+  //  ((p_top > (0 - eps)) && (p_bottom < (w_height + eps)))
 
   // For window within player do not touch if played (also can be poster if paused)
   // For scrolling to start: press 'pause' within timer_tick_interval after 'play'
   //
-  if (((p_top < 0 + eps) && (p_bottom > w_height - eps)) && !player.paused) return;
+  if (((p_top < (0 + eps)) && (p_bottom > (w_height - eps))) && !player.paused) return;
 
   /*
   alert('p_top'    + ': ' + p_top    + '\n' +
@@ -178,11 +198,11 @@ function scroll_to_view(player, instant = false) {
         'w_height' + ': ' + w_height);
   */
 
-  const block = (p_height > w_height - eps) && // player is tall
-                (p_bottom > 0        - eps) && // bottom is
-                (p_bottom < w_height + eps) && // within window
-                                               //
-                !player.paused                 // is played (also can be poster if paused)
+  const block = (p_height > (w_height - eps)) && // player is tall
+                (p_bottom > (0        - eps)) && // bottom is
+                (p_bottom < (w_height + eps)) && // within window
+                                                 //
+                !player.paused                   // is played (also can be poster if paused)
 
               ? 'end'
               : 'start'; // 'start' is better overall than 'center'
@@ -226,11 +246,22 @@ function player_check_network(player) {
   if   ( player.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE) return; // 3
   if   ( player.paused) return;
 
-         player.pause(); // can be in played state for an empty source
+         player.pause(); // can be in played state for an empty source, and not player_to_pause here
+}
+
+function player_to_pause(player) {
+  if   (!player) return;
+
+  player.pause();
+
+  const item_data_key  = get_item_data_key(player);
+  if  (!item_data_key) return;
+
+  item_data_key.player_running = false;
 }
 
 function player_to_play(player) {
-  if (!player) return;
+  if   (!player) return;
 
   player.play()
     .then (() => {})
@@ -240,7 +271,7 @@ function player_to_play(player) {
 function player_toggle_play(player, controls = false, scroll = false) {
   if (!player) return;
 
-  if (!player.paused) { player.pause(); return; }
+  if (!player.paused) { player_to_pause(player); return; }
 
   if (!player.duration &&
       (player.networkState !== HTMLMediaElement.NETWORK_IDLE)     &&      // 1
@@ -476,12 +507,12 @@ function kb_arrows(e) {
   }
 }
 
-function kbm (event,  shift_code  = null) {
-  const  shift_skip = shift_code && (event.code === shift_code);
+function kbm(event, shift_allow = null) {
+  if  (event.altKey || event.ctrlKey || event.metaKey) return true;
+  if (!event.shiftKey) return false;
+  if (!shift_allow)    return true;
 
-  if    (shift_skip)  return event.ctrlKey || event.altKey || event.metaKey;
-
-  return event.shiftKey   || event.ctrlKey || event.altKey || event.metaKey;
+  return typeof shift_allow === "string" ? shift_allow !== event.code : !shift_allow.includes(event.code);
 }
 
 function mou(event, pl) {
@@ -758,6 +789,7 @@ function item_init(item_key) {
 
     player_load_time: 0,
     player_running  : false,
+    random_next     : false,
     song_to_start   : null,
     song_states     : {},
     song_base_time  : {},
@@ -804,7 +836,7 @@ function video_init() {
   });
 
   document.onkeyup = event => {
-    if (kbm(event, 'KeyP')) return;
+    if (kbm(event, ['KeyP', 'KeyR'])) return;
 
     const fullscreen_element = document.fullscreenElement;
 
@@ -843,7 +875,7 @@ function video_init() {
         return;
       }
 
-      if  (!player.paused) player.pause();
+      if  (!player.paused) player_to_pause(player);
       clearTimeout(player.waiting_to_scroll);
 
       if  (!playlist.open) playlist.open = true;
@@ -899,6 +931,15 @@ function video_init() {
       return;
     }
 
+    if ((e_code === 'KeyR') && event.shiftKey) {
+      const item_data_key  = get_item_data_key(player);
+      if  (!item_data_key) return;
+
+      const random_next  = item_data_key.random_next;
+      item_data_key.random_next       = !random_next;
+      return;
+    }
+
     if  (e_code === 'KeyR') { goto_song_random(player); return; }
 
     if ((e_code === 'KeyB') || (e_code === 'MediaTrackPrevious')) { goto_song_step(player, -1); return; }
@@ -919,7 +960,7 @@ function video_init() {
 
     if  (e_code === 'MediaStop') {
       if (!player) return;
-      if (!player .paused) player.pause();
+      if (!player .paused) player_to_pause(player);
 
       poster_to_show(player, !'end', !'scroll');
       return;
@@ -1140,6 +1181,14 @@ function get_song_id_step(song_id, player_type, key, step) {
 //       get_song_id_prev(song_id, player_type, key) { return get_song_id_step(song_id, player_type, key, -1); }
 function get_song_id_next(song_id, player_type, key) { return get_song_id_step(song_id, player_type, key, +1); }
 
+function get_item_next (song_id,  item_key, no_random) {
+  const item_data_key = item_data[item_key];
+
+  if  (!item_data_key.random_next || no_random) return get_song_id_next(song_id, "item", item_key);
+
+  return get_song_id_random(song_id, "item", item_key);
+}
+
 // key is coll_key or item_key
 function get_song_id_curr(player, player_type, key) {
   if(!player) return null;
@@ -1344,8 +1393,8 @@ function coll_update_player_song_states(coll_key) {
 
     const state = player.paused ? "paused" : "played";
 
-    if (!coll_song_states_curr[song_id] || state === "played") {
-         coll_song_states_curr[song_id]  = state;
+    if (!coll_song_states_curr[song_id] || (state === "played")) {
+         coll_song_states_curr[song_id]  =  state;
     }
   });
 
@@ -1437,15 +1486,17 @@ function item_update_time_current(item_key) {
   const player = document.getElementById(item_name + '-song-player');
   if  (!player)  return;
 
-  const song_to_start = item_data[item_key].song_to_start;
+  const item_data_key = item_data[item_key];
+
+  const song_to_start = item_data_key.song_to_start;
   const song_id       = song_to_start || get_song_id_curr(player, "item", item_key);
   if  (!song_id) return;
 
-  const current_time = item_data[item_key].song_base_time[song_id] + (song_to_start ? 0 : player.currentTime);
+  const current_time = item_data_key.song_base_time[song_id] + (song_to_start ? 0 : player.currentTime);
   const current_hms  = make_hms(current_time);
 
-  const time_span_text    = time_span.textContent;
-  const time_span_current = current_hms + time_span_text.slice(8);
+  const time_span_text    =  time_span.textContent;   // [R ]hh:mm:ss / HH:MM:SS
+  const time_span_current = (item_data_key.random_next ? "R " : "")   + current_hms + time_span_text.slice(-11);
 
   if   (time_span_text      !== time_span_current) {
         time_span.textContent = time_span_current;
@@ -1454,35 +1505,37 @@ function item_update_time_current(item_key) {
 
 function item_player_transitions(item_key) {
   const item_name = "item" + item_key;
+
   const player = document.getElementById(item_name + '-song-player');
-  if  (!player) return;
+  if  (!player)  return;
+
+  const item_data_key = item_data[item_key];
 
   const song_id = get_song_id_curr(player, "item", item_key);
 
-  const song_to_start = item_data[item_key].song_to_start;
+  const song_to_start = item_data_key.song_to_start;
   if   (song_to_start) {
-        item_data[item_key].song_to_start = null;
-    if (song_id)  goto_song(song_to_start);
+        item_data_key     .song_to_start = null;
+    if (song_id) goto_song(song_to_start);
     return;
   }
                              // HTMLMediaElement.NETWORK_NO_SOURCE // 3
   if  ( player.paused) {     // HTMLMediaElement.NETWORK_LOADING   // 2
     if (player.networkState === HTMLMediaElement.NETWORK_IDLE) {   // 1
-        item_data[item_key].player_running = false;
+        item_data_key.player_running = false;
     }
   } else { // played
-    item_data[item_key].player_running = true;
+    item_data_key.player_running = true;
     player_check_network(player);
   }
 
-  if  (!song_id) return;
-  if  (item_data[item_key].song_states[song_id] !== "paused") return;
+  if (!song_id) return;
+  if (item_data_key.song_states[song_id] !== "paused") return;
 
-  if( player.ended ||
-     (player.paused
-      && (player.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) // 3
-      && item_data[item_key].player_running)) {
-    const       song_id_next = get_song_id_next(song_id, "item", item_key);
+  const no_source = player.networkState === HTMLMediaElement.NETWORK_NO_SOURCE; // 3
+
+  if (player.ended || (player.paused && no_source && item_data_key.player_running)) {
+    const       song_id_next = get_item_next(song_id, item_key, no_source);
     if         (song_id_next) {
       goto_song(song_id_next);
     } else {
