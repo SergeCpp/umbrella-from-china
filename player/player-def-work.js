@@ -266,6 +266,11 @@ function player_to_play(player) {
   player.play()
     .then (() => {})
     .catch(() => {});
+
+  const item_data_key  = get_item_data_key(player);
+  if  (!item_data_key) return;
+
+  item_data_key.player_running = true;
 }
 
 function player_toggle_play(player, controls = false, scroll = false) {
@@ -319,9 +324,9 @@ function  goto_song_step(player, step) {
 }
 
 function goto_song(song_id, pl) {
-  if(!song_id) return;
+  if (!song_id) return;
 
-  if(pl === undefined) // Item Players
+  if (pl === undefined) // Item Players
   {
     const item_match = song_id.match(/^item(.*?)-\d+$/); // song_id format: item?-#
     if  (!item_match) return;
@@ -371,11 +376,9 @@ function goto_song(song_id, pl) {
         {
           scroll_to_view(player);
           player_to_play(player);
-          item_data[item_key].player_running = true;
         }
       } else { // played
-        player.pause();
-        item_data[item_key].player_running = false;
+        player_to_pause(player);
       }
     }
   }
@@ -388,7 +391,7 @@ function goto_song(song_id, pl) {
     const coll_name  ="coll" + coll_key;
     const play_base  = coll_name + '-song-player-';
 
-    if(pl === '?') { // find available: 'a' / 'b' / 'v'
+    if (pl === '?') { // find available: 'a' / 'b' / 'v'
       const pa = document.getElementById(play_base + 'a');
       const pb = document.getElementById(play_base + 'b');
       const pv = document.getElementById(play_base + 'v');
@@ -419,21 +422,24 @@ function goto_song(song_id, pl) {
 
     if   (song_id_curr === song_id) // player is already on song_id
     {
-      if  (player.paused) {
-        if(player.duration || (player.networkState === HTMLMediaElement.NETWORK_IDLE)) { // 1
-           scroll_to_view(player);
-           player_to_play(player);
+      if   (player.paused) {
+        if (player.duration || (player.networkState === HTMLMediaElement.NETWORK_IDLE)) // 1
+        {
+            scroll_to_view(player);
+            player_to_play(player);
         }
-      } else { // played
-           player.pause();
+      } else {     // played
+            player_to_pause(player);
       }
     }
     else // start another song_id
     {
-      if(player.duration || (player.networkState === HTMLMediaElement.NETWORK_IDLE)) { // 1
-         player.currentTime = coll_data[coll_key].song_begins[song_id];
-         scroll_to_view(player);
-         player_to_play(player);
+      if (player.duration || (player.networkState === HTMLMediaElement.NETWORK_IDLE)) // 1
+      {
+          player.currentTime = coll_data[coll_key].song_begins[song_id];
+
+          scroll_to_view(player);
+          player_to_play(player);
       }
     }
   }
@@ -810,7 +816,7 @@ function sing_init(sing_key) {
     sing_keys.push(sing_key);
 }
 
-function video_init() {
+function  video_init() {
   players_video = Array.from(document.querySelectorAll('video'));
 
   if (!players_video.length) return;
