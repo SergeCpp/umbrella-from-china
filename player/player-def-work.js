@@ -207,6 +207,8 @@ function scroll_to_view(player, instant = false) {
               ? 'end'
               : 'start'; // 'start' is better overall than 'center'
 
+  if (!instant) instant = is_far_from_window(player);
+
   player.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block });
 }
 
@@ -258,6 +260,7 @@ function player_to_pause(player) {
   if  (!item_data_key) return;
 
   item_data_key.player_running = false;
+  item_data_key.song_to_start  = null;
 }
 
 function player_to_play(player) {
@@ -881,7 +884,7 @@ function  video_init() {
         return;
       }
 
-      if  (!player.paused) player_to_pause(player);
+      player_to_pause(player); // unconditionally, see there
       clearTimeout(player.waiting_to_scroll);
 
       if  (!playlist.open) playlist.open = true;
@@ -966,9 +969,10 @@ function  video_init() {
 
     if  (e_code === 'MediaStop') {
       if (!player) return;
-      if (!player .paused) player_to_pause(player);
 
-      poster_to_show(player, !'end', !'scroll');
+      const  scroll = player.readyState !== HTMLMediaElement.HAVE_NOTHING; // 0
+      player_to_pause(player); // unconditionally, see there
+      poster_to_show (player, !'end', scroll);
       return;
     }
 
@@ -1475,8 +1479,8 @@ function item_update_song_cover(item_key) {
   }
 
   const cover_source =   cover.querySelector('source[type="image/avif"]');
-  if   (cover_source && (cover_source.srcset !== cover_url_avif)) { // srcset as written
-                         cover_source.srcset   = cover_url_avif;
+  if   (cover_source && !cover_source.srcset.endsWith(cover_url_avif)) { // srcset as written, endsWith for Wayback
+                         cover_source.srcset        = cover_url_avif;
   }
 
   const cover_img =   cover.querySelector('img');
