@@ -62,6 +62,9 @@ const sing_keys             = [];    // "", '2', '3', etc.
 
 /* Player Control */
 
+//       is_audio(player) { return player && (player.localName === 'audio'); }
+function is_video(player) { return player && (player.localName === 'video'); }
+
 function get_item_data_key(player) {
   if   (!player)       return null;
 
@@ -116,6 +119,22 @@ function get_playlist(player) {
   return playlist;
 }
 
+function player_curr_running(skip = null) {
+  for (const player of players_video) {
+    if   (skip && (skip === player)) continue;
+
+    if  (!player.paused) return player;
+
+    const item_data_key  = get_item_data_key(player);
+    if  (!item_data_key) continue;
+
+    if   (item_data_key.player_running) return player;
+    if   (item_data_key.song_to_start ) return player;
+  }
+
+  return null;
+}
+
 function player_most_visible(add_playlist = false) {
   if (document.fullscreenElement) return document.fullscreenElement; // assume it is player
 
@@ -167,8 +186,7 @@ function is_far_from_window(element) {
 
 function scroll_to_view(player, instant = false) {
   if  (document.fullscreenElement) return;
-
-  if  (!player || (player.localName !== 'video')) return;
+  if  (!is_video(player))          return;
 
   const p_rect   = player.getBoundingClientRect();
 
@@ -214,8 +232,7 @@ function scroll_to_view(player, instant = false) {
 
 function scroll_to_view_timed(player) {
   if  (document.fullscreenElement) return;
-
-  if  (!player || (player.localName !== 'video')) return;
+  if  (!is_video(player))          return;
 
   scroll_to_view(player); // for case of the frame (or poster) is rendered already
 
@@ -228,7 +245,7 @@ function scroll_to_view_timed(player) {
 }
 
 function poster_to_show(player, end = false, scroll = true) {
-  if (!player || (player.localName !== 'video') || !player.poster) return;
+  if (!is_video(player) || !player.poster) return;
 
   if (end && !player.poster_end_checked) {
               player.poster_end_checked = true;
@@ -265,6 +282,11 @@ function player_to_pause(player) {
 
 function player_to_play(player) {
   if   (!player) return;
+
+  if (is_video(player)) {
+    const running = player_curr_running(player );
+    if   (running)  player_to_pause    (running);
+  }
 
   player.play()
     .then (() => {})
@@ -833,7 +855,13 @@ function  video_init() {
     };
 
     player.onfullscreenchange = () => {
-      if (player === document.fullscreenElement) return;
+      if (player === document.fullscreenElement) {
+        const running = player_curr_running(player);
+        if  (!running)  return;
+
+        player_to_pause(running);
+        return;
+      }
 
       scroll_to_view_timed(player);
     };
@@ -857,12 +885,14 @@ function  video_init() {
       return;
     }
 
-    const e_code = event.code;
+    const e_code  = event.code;
     if  (!['KeyR', 'KeyP', 'KeyN', 'KeyM', 'KeyK', 'KeyF', 'KeyB',
            'MediaPlayPause', 'MediaStop', 'MediaTrackPrevious', 'MediaTrackNext'].includes(e_code)) return;
 
-    const player = player_most_visible(e_code !== 'KeyF');
-    if   (player)  event.preventDefault();
+    const player  = player_most_visible(e_code !== 'KeyF');
+    const running = player_curr_running();
+
+    if   (player || running) event.preventDefault();
 
     if (e_code === 'KeyP') {
       if  (fullscreen_element) return;
@@ -968,11 +998,12 @@ function  video_init() {
     }
 
     if  (e_code === 'MediaStop') {
-      if (!player) return;
+      const  tostop = running || player;
+      if   (!tostop)  return;
 
-      const  scroll = player.readyState !== HTMLMediaElement.HAVE_NOTHING; // 0
-      player_to_pause(player); // unconditionally, see there
-      poster_to_show (player, !'end', scroll);
+      const  scroll = (tostop === player) && (tostop.readyState !== HTMLMediaElement.HAVE_NOTHING); // 0
+      player_to_pause (tostop); // unconditionally, see there
+      poster_to_show  (tostop, !'end', scroll);
       return;
     }
 
