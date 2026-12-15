@@ -892,7 +892,8 @@ function  video_init() {
     const player  = player_most_visible(e_code !== 'KeyF');
     const running = player_curr_running();
 
-    if   (player || running) event.preventDefault();
+    const active  = running || player; // running goes first, player is next
+    if   (active)   event.preventDefault();
 
     if (e_code === 'KeyP') {
       if  (fullscreen_element) return;
@@ -971,7 +972,7 @@ function  video_init() {
     }
 
     if ((e_code === 'KeyR') && event.shiftKey) {
-      const item_data_key  = get_item_data_key(player);
+      const item_data_key  = get_item_data_key(active);
       if  (!item_data_key) return;
 
       const random_next  = item_data_key.random_next;
@@ -979,26 +980,30 @@ function  video_init() {
       return;
     }
 
-    if  (e_code === 'KeyR') { goto_song_random(player); return; }
+    if  (e_code === 'KeyR')                                       { goto_song_random(active);     return; }
 
-    if ((e_code === 'KeyB') || (e_code === 'MediaTrackPrevious')) { goto_song_step(player, -1); return; }
-    if ((e_code === 'KeyN') || (e_code === 'MediaTrackNext'    )) { goto_song_step(player, +1); return; }
+    if ((e_code === 'KeyB') || (e_code === 'MediaTrackPrevious')) { goto_song_step  (active, -1); return; }
+    if ((e_code === 'KeyN') || (e_code === 'MediaTrackNext'    )) { goto_song_step  (active, +1); return; }
 
     if  (e_code === 'KeyM') {
-      if (player) player.muted = !player.muted;
+      if (active) active.muted = !active.muted;
       return;
     }
 
     if ((e_code === 'KeyK') || (e_code === 'MediaPlayPause')) {
+      const  toggle = active;
+      if   (!toggle)  return;
+
+      const  scroll = toggle === player;
       player_toggle_play(
-        player,
+        toggle,
         fullscreen_element ? false : 'controls',
-        fullscreen_element ? false : 'scroll');
+        fullscreen_element ? false :  scroll);
       return;
     }
 
     if  (e_code === 'MediaStop') {
-      const  tostop = running || player;
+      const  tostop = active;
       if   (!tostop)  return;
 
       const  scroll = (tostop === player) && (tostop.readyState !== HTMLMediaElement.HAVE_NOTHING); // 0
