@@ -8,11 +8,14 @@ let   players_video         = [];    // of any type, for entire page
 
 // Coll
 
+const coll_pls              = ['v', 'a', 'b']; // pl = 'v' for video, pl = 'a' / 'b' for audio
+
 const coll_keys             = [];    // "", '2', '3', etc.
 const coll_data             = {};    // [coll_key] = {
                                      //  present,
                                      //  buttons,
                                      //
+                                     //  player_els,
                                      //  player_songs,
                                      //  song_states,
                                      //
@@ -25,6 +28,7 @@ const coll_data             = {};    // [coll_key] = {
 //    present               = false; // true if initialized
 //    buttons               = false; // true if present
 
+//    player_els            = {};    // [pl]       = player;  pl = 'v' / 'a' / 'b'
 //    player_songs          = {};    // [pl]       = song_id; pl = 'v' / 'a' / 'b'
 //    song_states           = {};    // [song_id]  = state: "played" / "paused", can be 0..3 states
 
@@ -410,16 +414,15 @@ function goto_song(song_id, pl) {
   else // Coll Players
   {
     const coll_match = song_id.match(/^coll(.*?)-\d+$/); // song_id format: coll?-#
-    if  (!coll_match) return;
+    if  (!coll_match)  return;
 
     const coll_key   = coll_match[1];
-    const coll_name  ="coll" + coll_key;
-    const play_base  = coll_name + '-song-player-';
+    const player_els = coll_data[coll_key].player_els;
 
     if (pl === '?') { // find available: 'a' / 'b' / 'v'
-      const pa = document.getElementById(play_base + 'a');
-      const pb = document.getElementById(play_base + 'b');
-      const pv = document.getElementById(play_base + 'v');
+      const   pa  =  player_els['a'];
+      const   pb  =  player_els['b'];
+      const   pv  =  player_els['v'];
 
       if     (pa && (pa.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE /* 3 */ )) { pl = 'a'; }
       else if(pb && (pb.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE /* 3 */ )) { pl = 'b'; }
@@ -433,8 +436,8 @@ function goto_song(song_id, pl) {
       */
     }
 
-    const player = document.getElementById(play_base + pl);
-    if  (!player) return;
+    const player = player_els[pl];
+    if  (!player)  return;
 
     /*
     alert('[' + pl                  + ']\n' +
@@ -770,20 +773,21 @@ function coll_init(coll_key) {
   const coll_name = "coll" + coll_key;
 
   const coll_list = document.getElementById(coll_name + "-song-list");
-  if  (!coll_list) return;
+  if  (!coll_list)  return;
 
   coll_keys.push(coll_key);
   coll_data     [coll_key] = {
-    present: false,
-    buttons: false,
+    present     : false,
+    buttons     : false,
 
+    player_els  : {},
     player_songs: {},
     song_states : {},
 
-    duration: null,
-    du_magic: null,
-    song_begins: {},
-    song_order : []
+    duration    : null,
+    du_magic    : null,
+    song_begins : {},
+    song_order  : []
   };
 
   const buttons  =            coll_list.hasAttribute("data-buttons");
@@ -791,19 +795,32 @@ function coll_init(coll_key) {
   const duration = parseFloat(coll_list.getAttribute("data-duration"));
   const du_magic = parseFloat(coll_list.getAttribute("data-du-magic"));
 
-  if(isNaN(duration) || (duration < 60 ) || (duration > (24 * 60 * 60))) return;
-  if(isNaN(du_magic) || (du_magic < 0.5) || (du_magic > 1.5           )) return;
+  if (isNaN(duration) || (duration < 60  ) || (duration > (24 * 60 * 60))) return;
+  if (isNaN(du_magic) || (du_magic <  0.5) || (du_magic > 1.5           )) return;
 
-  coll_data[coll_key].buttons  = buttons;
+  const coll_data_key    = coll_data[coll_key];
 
-  coll_data[coll_key].duration = duration;
-  coll_data[coll_key].du_magic = du_magic;
+  coll_data_key.buttons  = buttons;
+
+  coll_data_key.duration = duration;
+  coll_data_key.du_magic = du_magic;
 
   coll_set_song_list_lines  (coll_key);
   coll_set_song_list_buttons(coll_key);
   coll_set_song_begins      (coll_key);
 
-  coll_data[coll_key].present  = true;
+  let   player_present = false;
+  const play_base      = coll_name + '-song-player-';
+
+  for (const pl of coll_pls) {
+    const player = document.getElementById(play_base + pl);
+    if   (player) {
+      player_present               = true;
+      coll_data_key.player_els[pl] = player;
+    }
+  }
+
+  coll_data_key.present = player_present;
 }
 
 function item_init(item_key) {
@@ -1420,48 +1437,41 @@ function traverse_song_states(song_states, song_states_curr) {
 /* Coll */
 
 function coll_update_player_song_states(coll_key) {
-  const coll_name ="coll" + coll_key;
-  const play_base = coll_name + '-song-player-';
-  const players   = ['v', 'a', 'b'].map(pl => document.getElementById(play_base + pl));
+  const coll_data_key = coll_data[coll_key];
+  const player_els    = coll_data_key.player_els;
 
   const coll_player_songs_curr = {};
   const coll_song_states_curr  = {};
 
-  players.forEach(player => {
-    if (!player) return;
+  for (const pl in player_els) {
+    const player = player_els[pl];
 
     player_check_network(player);
 
     const song_id = get_song_id_curr(player, "coll", coll_key);
-    if  (!song_id)  return;
+    if  (!song_id)  continue;
 
-    coll_player_songs_curr[player.id.slice(-1)] = song_id; // ['v' / 'a' / 'b']
+    coll_player_songs_curr[pl] = song_id; // ['v' / 'a' / 'b']
 
     const state = player.paused ? "paused" : "played";
 
     if (!coll_song_states_curr[song_id] || (state === "played")) {
          coll_song_states_curr[song_id]  =  state;
     }
-  });
-
-  const coll_data_key = coll_data[coll_key];
+  }
 
   const vs_prev = coll_data_key.player_songs['v'];
   const vs_curr = coll_player_songs_curr    ['v'];
 
-  if  ((vs_prev && vs_curr) && (vs_prev !== vs_curr)) {
-    scroll_to_view(document.getElementById(play_base + 'v'));
-  }
+  if  ((vs_prev && vs_curr) && (vs_prev !== vs_curr)) scroll_to_view(player_els['v']);
 
   traverse_player_states(coll_data_key.player_songs, coll_player_songs_curr);
   traverse_song_states  (coll_data_key.song_states,  coll_song_states_curr );
 }
 
 function coll_check_video_ended(coll_key) {
-  const coll_name ="coll" + coll_key;
-  const play_base = coll_name + '-song-player-';
-  const player    = document.getElementById(play_base + 'v');
-  if  (!player) return;
+  const player = coll_data[coll_key].player_els['v'];
+  if  (!player)  return;
   if  (!player.ended) return;
 
   setTimeout(poster_to_show, timer_tick_interval, player, 'end'); // give slack for end credits and song state showing
