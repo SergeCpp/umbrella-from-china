@@ -51,6 +51,10 @@ const item_data             = {};    // [item_key] = {
 //    item_song_list_file   = null;  // url
 //    item_song_root        = null;  // url
 
+//    item_cover            = null;  // element
+//    item_player           = null;  // element
+//    item_time_span        = null;  // element
+
 //    item_player_load_time = 0;     //  milliseconds
 //    item_player_running   = false; //  true if started
 //    item_random_next      = false; //  true if random
@@ -589,15 +593,14 @@ function make_hms              (seconds) {
   return      hms;
 }
 
-function item_load_song_list(item_key) {
-  const item_name = "item" + item_key;
-  const song_list = document.getElementById(item_name + "-song-list");
-  if  (!song_list) return;
+function item_load_song_list(item_key, song_list) {
+  const item_name      = "item"   + item_key;
+  const item_data_key  =  item_data[item_key];
 
-  const item_type_name = item_data[item_key].type_name;
+  const item_type_name =  item_data_key.type_name;
   song_list.innerHTML  = '<span class="text-comment text-ellipsis">' + item_type_name + ' list loading...</span>';
 
-  fetch(item_data[item_key].song_list_file)
+  fetch(item_data_key.song_list_file)
     .then(response => {
       if (!response.ok) { throw new Error(item_type_name + " list not found"); }
       return response.text();
@@ -667,20 +670,18 @@ function item_load_song_list(item_key) {
         song_list_html += song_line_html;
 
         const song_file_name_conv = song_file_name.replace(/ /g, "%20");
-        if(item_data[item_key].file_name_songs[song_file_name_conv]) { // already present
+        if (item_data_key.file_name_songs[song_file_name_conv]) { // already present
           throw new Error(item_type_name + ' ' + song_num + " &mdash; Duplicate file name");
         }
-        item_data[item_key].song_file_names[song_id] = song_file_name_conv;
-        item_data[item_key].file_name_songs[song_file_name_conv] = song_id;
+        item_data_key.song_file_names[song_id] = song_file_name_conv;
+        item_data_key.file_name_songs[song_file_name_conv] = song_id;
 
-        item_data[item_key].song_base_time [song_id] = total_seconds;
+        item_data_key.song_base_time [song_id] = total_seconds;
         total_seconds += song_seconds;
       }
       song_list.innerHTML = song_list_html;
 
       if (song_list.children.length) {
-        item_data[item_key].present = true;
-
         // Display current / total times at the summary right
 
         const summary = song_list.parentElement.firstElementChild;
@@ -689,6 +690,9 @@ function item_load_song_list(item_key) {
         summary_right.id = item_name + '-time-span';
         summary_right.textContent = '00:00:00 / ' + make_hms(total_seconds);
         summary.prepend(summary_right);
+
+        item_data_key.time_span = summary_right;
+        item_data_key.present   = true;
       }
       else {
          song_list.innerHTML =
@@ -702,8 +706,8 @@ function item_load_song_list(item_key) {
 
 function coll_set_song_list_lines(coll_key) {
   const coll_name = "coll" + coll_key;
-  const song_list = document.getElementById(coll_name + "-song-list");
-  if  (!song_list) return;
+  const song_list = document.getElementById(coll_name + '-song-list');
+  if  (!song_list)  return;
 
   const button_attr = coll_data[coll_key].buttons // if no buttons then song is button
                     ? ""
@@ -772,7 +776,7 @@ function coll_set_song_begins(coll_key) {
 function coll_init(coll_key) {
   const coll_name = "coll" + coll_key;
 
-  const coll_list = document.getElementById(coll_name + "-song-list");
+  const coll_list = document.getElementById(coll_name + '-song-list');
   if  (!coll_list)  return;
 
   coll_keys.push(coll_key);
@@ -825,8 +829,8 @@ function coll_init(coll_key) {
 
 function item_init(item_key) {
   const item_name = "item" + item_key;
-  const song_list = document.getElementById(item_name + "-song-list");
-  if  (!song_list) return;
+  const song_list = document.getElementById(item_name + '-song-list');
+  if  (!song_list)  return;
 
   item_keys.push(item_key);
   item_data     [item_key] = {
@@ -834,6 +838,10 @@ function item_init(item_key) {
     type_name       : null,
     song_list_file  : null,
     song_root       : null,
+
+    cover           : null,
+    player          : null,
+    time_span       : null,
 
     player_load_time: 0,
     player_running  : false,
@@ -845,13 +853,19 @@ function item_init(item_key) {
     file_name_songs : {}
   };
 
-  const type_name                    = song_list.getAttribute("data-name");
-  item_data[item_key].type_name      = type_name ? type_name : "Song";
+  const item_data_key          = item_data[item_key];
 
-  item_data[item_key].song_list_file = song_list.getAttribute("data-file");
-  item_data[item_key].song_root      = song_list.getAttribute("data-root");
+  item_data_key.type_name      = song_list.getAttribute("data-name") || "Song";
+  item_data_key.song_list_file = song_list.getAttribute("data-file");
+  item_data_key.song_root      = song_list.getAttribute("data-root");
 
-  item_load_song_list(item_key);
+  item_data_key.cover          = document.getElementById(item_name + '-song-cover' );
+
+  const         player         = document.getElementById(item_name + '-song-player');
+  if          (!player)          return;
+  item_data_key.player         = player;
+
+  item_load_song_list (item_key, song_list); // also creates and sets time_span, and sets present on success
 }
 
 function sing_init(sing_key) {
@@ -1479,10 +1493,11 @@ function coll_check_video_ended(coll_key) {
 
 /* Item */
 
-function item_update_song_states(item_key) {
-  const item_name = "item" + item_key;
-  const player = document.getElementById(item_name + '-song-player');
-  const item_song_states_curr = {};
+function item_update_song_states  (item_key) {
+  const  item_data_key = item_data[item_key];
+  const  player        = item_data_key.player;
+
+  const  item_song_states_curr = {};
 
   if (player) {
     const song_id = get_song_id_curr(player, "item", item_key);
@@ -1491,17 +1506,17 @@ function item_update_song_states(item_key) {
     }
   }
 
-  traverse_song_states(item_data[item_key].song_states, item_song_states_curr);
+  traverse_song_states(item_data_key.song_states, item_song_states_curr);
 }
 
-function item_update_song_cover(item_key) {
-  const item_name = "item" + item_key;
+function item_update_song_cover   (item_key) {
+  const  item_data_key = item_data[item_key];
 
-  const cover = document.getElementById(item_name + '-song-cover');
-  if  (!cover)  return;
+  const  cover  = item_data_key.cover;
+  if   (!cover)   return;
 
-  const player = document.getElementById(item_name + '-song-player');
-  if  (!player)  return;
+  const  player = item_data_key.player;
+  if   (!player)  return;
 
   const song_id = get_song_id_curr(player, "item", item_key);
   if  (!song_id)  return;
@@ -1535,38 +1550,35 @@ function item_update_song_cover(item_key) {
   }
 }
 
-function item_update_time_current(item_key) {
-  const item_name = "item" + item_key;
-  const time_span = document.getElementById(item_name + '-time-span');
-  if  (!time_span)  return;
+function item_update_time_current (item_key) {
+  const  item_data_key = item_data[item_key];
 
-  const player = document.getElementById(item_name + '-song-player');
-  if  (!player)  return;
+  const  time_span     = item_data_key.time_span;
+  if   (!time_span)    return;
 
-  const item_data_key = item_data[item_key];
+  const  player        = item_data_key.player;
+  if   (!player)       return;
 
-  const song_to_start = item_data_key.song_to_start;
-  const song_id       = song_to_start || get_song_id_curr(player, "item", item_key);
-  if  (!song_id) return;
+  const  song_to_start = item_data_key.song_to_start;
+  const  song_id       = song_to_start || get_song_id_curr(player, "item", item_key);
+  if   (!song_id)      return;
 
-  const current_time = item_data_key.song_base_time[song_id] + (song_to_start ? 0 : player.currentTime);
-  const current_hms  = make_hms(current_time);
+  const  current_time  = item_data_key.song_base_time[song_id] + (song_to_start ? 0 : player.currentTime);
+  const  current_hms   = make_hms(current_time);
 
-  const time_span_text    =  time_span.textContent;   // [R ]hh:mm:ss / HH:MM:SS
-  const time_span_current = (item_data_key.random_next ? "R " : "")   + current_hms + time_span_text.slice(-11);
+  const  time_span_text    =  time_span.textContent;   // [R ]hh:mm:ss / HH:MM:SS
+  const  time_span_current = (item_data_key.random_next ? "R " : "")   + current_hms + time_span_text.slice(-11);
 
-  if   (time_span_text      !== time_span_current) {
-        time_span.textContent = time_span_current;
+  if    (time_span_text      !== time_span_current) {
+         time_span.textContent = time_span_current;
   }
 }
 
-function item_player_transitions(item_key) {
-  const item_name = "item" + item_key;
+function item_player_transitions  (item_key) {
+  const  item_data_key = item_data[item_key];
 
-  const player = document.getElementById(item_name + '-song-player');
-  if  (!player)  return;
-
-  const item_data_key = item_data[item_key];
+  const  player = item_data_key.player;
+  if   (!player)  return;
 
   const song_id = get_song_id_curr(player, "item", item_key);
 
