@@ -494,6 +494,23 @@ function kb_arrows(e) {
   const buttons = song.querySelectorAll('span[role="button"]');
   if  (!buttons.length) // song is button
   {
+    if(k === "ArrowLeft" || k === "ArrowRight")
+    {
+      const songs    =  Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
+      const cur_idx  =  songs.indexOf(song);
+      if   (cur_idx === -1) return;
+
+      const step     = 10;
+      const new_idx  = k === "ArrowLeft"
+                     ? Math.max(cur_idx - step, 0)
+                     : k === "ArrowRight"
+                     ? Math.min(cur_idx + step, songs.length - 1)
+                     :  -1;
+
+      if  ((new_idx !== -1) && (new_idx !== cur_idx) && songs[new_idx]) songs[new_idx].focus();
+      return;
+    }
+
     if(k === "ArrowUp" || k === "ArrowDown")
     {
       const new_song = k === "ArrowUp"
@@ -501,10 +518,11 @@ function kb_arrows(e) {
                      : k === "ArrowDown"
                      ? song.nextElementSibling
                      : null;
-      if(new_song) {
-         new_song.focus();
-      }
+
+      if   (new_song)  new_song.focus();
+      return;
     }
+
     return;
   }
 
