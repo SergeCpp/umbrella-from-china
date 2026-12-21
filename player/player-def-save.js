@@ -532,107 +532,105 @@ function kb_arrows(e) {
   e.preventDefault();
 
   const focused = e.target;
-  if  (!focused) return;
+  if  (!focused)  return;
 
-  const song = focused.closest('span.song-line[id]');
-  if  (!song) return;
+  const song    = focused.closest('span.song-line[id]');
+  if  (!song)     return;
 
   const buttons = song.querySelectorAll('span[role="button"]');
-  if  (!buttons.length) // song is button
+  let   cur_btn = -1;
+
+  if   (buttons.length) // buttons inside song, else song is button
   {
-    const songs     = Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
-    const songs_len = songs.length;
+        cur_btn = Array.from(buttons).indexOf(focused);
+    if (cur_btn === -1) return;
 
-    const lines     = lines_in_window(songs);
+    if ((k === "ArrowLeft") || (k === "ArrowRight"))
+    {
+      const new_btn = k === "ArrowLeft"
+                    ? Math.max(cur_btn - 1, 0)
+                    : k === "ArrowRight"
+                    ? Math.min(cur_btn + 1, buttons.length - 1)
+                    :   -1;
 
-    const ln_off    = 1;
-    const pg_off    = Math.ceil(lines / 8);
+      if   (new_btn === -1) return;
 
-    const cur_idx   = songs.indexOf(song);
-    if   (cur_idx === -1) return;
-
-    const step_lr   = e.ctrlKey ? songs_len : Math.max(lines - (pg_off * 2) - 1, 1);
-    const step_ud   = e.ctrlKey ? songs_len : 1;
-
-    let   new_idx;
-    let   scr_idx;
-    let   is_dist;
-    let   block;
-
-    switch (k) {
-      case "ArrowLeft":
-        new_idx = Math.max(cur_idx - step_lr, 0);
-        scr_idx = Math.max(new_idx - pg_off,  0);
-        is_dist = true;
-        block   = 'start';
-        break;
-
-      case "ArrowRight":
-        new_idx = Math.min(cur_idx + step_lr, songs_len - 1);
-        scr_idx = Math.min(new_idx + pg_off,  songs_len - 1);
-        is_dist = true;
-        block   = 'end';
-        break;
-
-      case "ArrowUp":
-        new_idx = Math.max(cur_idx - step_ud, 0);
-        scr_idx = Math.max(new_idx - ln_off,  0);
-        is_dist = e.ctrlKey;
-        block   = 'start';
-        break;
-
-      case "ArrowDown":
-        new_idx = Math.min(cur_idx + step_ud, songs_len - 1);
-        scr_idx = Math.min(new_idx + ln_off,  songs_len - 1);
-        is_dist = e.ctrlKey;
-        block   = 'end';
-        break;
-
-      default: return;
+      buttons[new_btn].focus();
+      return;
     }
 
+    if ((k !== "ArrowUp") && (k !== "ArrowDown")) return;
+
+    // Fall down
+  }
+
+  const songs     = Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
+  const songs_len = songs.length;
+
+  const lines     = lines_in_window(songs);
+
+  const off_pg    = Math.ceil (lines  / 8);
+  const off_ud    = e.altKey ? off_pg : 1;
+
+  const cur_idx   = songs.indexOf(song);
+  if   (cur_idx === -1) return;
+
+  const step_pg   = Math.max(lines - (off_pg * 2) - 1, 1);
+
+  const step_lr   = e.ctrlKey ? songs_len :            step_pg;
+  const step_ud   = e.ctrlKey ? songs_len : e.altKey ? step_pg : 1;
+
+  let   new_idx;
+  let   scr_idx;
+  let   is_dist;
+  let   block;
+
+  switch (k) {
+    case "ArrowLeft":
+      new_idx = Math.max(cur_idx - step_lr, 0);
+      scr_idx = Math.max(new_idx -  off_pg, 0);
+      is_dist = true;
+      block   = 'start';
+      break;
+
+    case "ArrowRight":
+      new_idx = Math.min(cur_idx + step_lr, songs_len - 1);
+      scr_idx = Math.min(new_idx +  off_pg, songs_len - 1);
+      is_dist = true;
+      block   = 'end';
+      break;
+
+    case "ArrowUp":
+      new_idx = Math.max(cur_idx - step_ud, 0);
+      scr_idx = Math.max(new_idx -  off_ud, 0);
+      is_dist = e.ctrlKey || e.altKey;
+      block   = 'start';
+      break;
+
+    case "ArrowDown":
+      new_idx = Math.min(cur_idx + step_ud, songs_len - 1);
+      scr_idx = Math.min(new_idx +  off_ud, songs_len - 1);
+      is_dist = e.ctrlKey || e.altKey;
+      block   = 'end';
+      break;
+
+    default: return;
+  }
+
+  if (cur_btn !== -1) {
+    const new_buttons = songs[new_idx].querySelectorAll('span[role="button"]');
+
+    if   (new_buttons[cur_btn]) new_buttons[cur_btn].focus({ preventScroll: true });
+  }
+  else {
     songs[new_idx].focus({ preventScroll: true });
-
-    const scr_song = songs[scr_idx];
-    if   (is_within_window(scr_song)) return;
-
-    const behavior = is_dist && !is_far_from_window(scr_song) ? 'smooth' : 'instant';
-    scr_song.scrollIntoView({ behavior, block });
-    return;
   }
 
-  // Buttons inside song
+  const scr_song = songs[scr_idx];
+  if   (is_within_window(scr_song)) return;
 
-  const cur_button = Array.from(buttons).indexOf(focused);
-  if   (cur_button === -1) return;
-
-  if ((k === "ArrowLeft") || (k === "ArrowRight"))
-  {
-    const new_button = k === "ArrowLeft"
-                     ? Math.max(cur_button - 1, 0)
-                     : k === "ArrowRight"
-                     ? Math.min(cur_button + 1, buttons.length - 1)
-                     :   -1;
-
-    if   (new_button !== -1) buttons[new_button].focus();
-    return;
-  }
-
-  if ((k === "ArrowUp") || (k === "ArrowDown"))
-  {
-    const new_song = k === "ArrowUp"
-                   ? song.previousElementSibling
-                   : k === "ArrowDown"
-                   ? song.nextElementSibling
-                   : null;
-
-    if  (!new_song)  return;
-
-    const new_buttons = new_song.querySelectorAll('span[role="button"]');
-
-    if   (new_buttons[cur_button]) new_buttons[cur_button].focus();
-    return;
-  }
+  const behavior = is_dist && !is_far_from_window(scr_song) ? 'smooth' : 'instant';
+  scr_song.scrollIntoView({ behavior, block });
 }
 
 function kbm(event, shift_allow = null) {
