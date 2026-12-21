@@ -192,6 +192,21 @@ function is_far_from_window(element) {
   return is_far;
 }
 
+function is_within_window(element) {
+  if   (!element)  return undefined;
+
+  const  el_rect   = element.getBoundingClientRect();
+
+  const  el_top    = el_rect.top;
+  const  el_bottom = el_rect.bottom;
+
+  const  wn_height = window.innerHeight;
+
+  const  eps       = 0.5; // see scroll_to_view
+
+  return (el_top > (0 - eps)) && (el_bottom < (wn_height + eps));
+}
+
 function scroll_to_view(player, instant = false) {
   if  (document.fullscreenElement) return;
   if  (!is_video(player))          return;
@@ -494,35 +509,57 @@ function kb_arrows(e) {
   const buttons = song.querySelectorAll('span[role="button"]');
   if  (!buttons.length) // song is button
   {
-    if ((k === "ArrowLeft") || (k === "ArrowRight"))
-    {
-      const songs    =  Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
-      const cur_idx  =  songs.indexOf(song);
-      if   (cur_idx === -1) return;
+    const songs    =  Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
+    const cur_idx  =  songs.indexOf(song);
+    if   (cur_idx === -1) return;
 
-      const step     = e.ctrlKey ? songs.length : 10;
-      const new_idx  = k === "ArrowLeft"
-                     ? Math.max(cur_idx - step, 0)
-                     : k === "ArrowRight"
-                     ? Math.min(cur_idx + step, songs.length - 1)
-                     :  -1;
+    const step_lr  = e.ctrlKey ? songs.length : 10;
+    const step_ud  = e.ctrlKey ? songs.length :  1;
 
-      if   (new_idx !== -1) songs[new_idx].focus();
-      return;
+    let   new_idx;
+    let   scr_idx;
+    let   is_dist;
+    let   block;
+
+    switch (k) {
+      case "ArrowLeft":
+        new_idx = Math.max(cur_idx - step_lr, 0);
+        scr_idx = Math.max(new_idx - 2,       0);
+        is_dist = true;
+        block   = 'start';
+        break;
+
+      case "ArrowRight":
+        new_idx = Math.min(cur_idx + step_lr, songs.length - 1);
+        scr_idx = Math.min(new_idx + 2,       songs.length - 1);
+        is_dist = true;
+        block   = 'end';
+        break;
+
+      case "ArrowUp":
+        new_idx = Math.max(cur_idx - step_ud, 0);
+        scr_idx = Math.max(new_idx - 1,       0);
+        is_dist = e.ctrlKey;
+        block   = 'start';
+        break;
+
+      case "ArrowDown":
+        new_idx = Math.min(cur_idx + step_ud, songs.length - 1);
+        scr_idx = Math.min(new_idx + 1,       songs.length - 1);
+        is_dist = e.ctrlKey;
+        block   = 'end';
+        break;
+
+      default: return;
     }
 
-    if ((k === "ArrowUp") || (k === "ArrowDown"))
-    {
-      const new_song = k === "ArrowUp"
-                     ? song.previousElementSibling
-                     : k === "ArrowDown"
-                     ? song.nextElementSibling
-                     : null;
+    songs[new_idx].focus({ preventScroll: true });
 
-      if   (new_song)  new_song.focus();
-      return;
-    }
+    const scr_song = songs[scr_idx];
+    if   (is_within_window(scr_song)) return;
 
+    const behavior = is_dist && !is_far_from_window(scr_song) ? 'smooth' : 'instant';
+    scr_song.scrollIntoView({ behavior, block });
     return;
   }
 
