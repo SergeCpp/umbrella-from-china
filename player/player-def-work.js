@@ -124,6 +124,7 @@ function get_playlist(player) {
   if   (!pre)       return null;
 
   const  playlist   = pre.closest('details');
+
   return playlist;
 }
 
@@ -173,6 +174,36 @@ function player_most_visible(add_playlist = false) {
   });
 
   return player;
+}
+
+function lines_in_window(songs) {
+  if   (!songs)     return undefined;
+
+  const  songs_len  = songs.length;
+  if   (!songs_len) return undefined;
+
+  const  s0_rect    = songs[0].getBoundingClientRect();
+  const  wn_height  = window.innerHeight;
+  let    lines_raw;
+
+  // Both branches give the same results
+  //
+  if    (songs_len  === 1) {
+    const s0_margin = parseFloat(getComputedStyle(songs[0]).marginBottom); // no top margin
+    const s0_step   = s0_rect.height + s0_margin;
+
+    lines_raw       = wn_height / s0_step;
+  }
+  else {
+    const sl_rect   = songs[songs_len - 1].getBoundingClientRect();
+    const ss_step   = sl_rect.top - s0_rect.top;
+
+    lines_raw       = wn_height * (songs_len - 1) / ss_step;
+  }
+
+  const  lines = Math.floor(lines_raw + 0.001) || 1;
+
+  return lines;
 }
 
 function is_far_from_window(element) {
@@ -509,12 +540,19 @@ function kb_arrows(e) {
   const buttons = song.querySelectorAll('span[role="button"]');
   if  (!buttons.length) // song is button
   {
-    const songs    =  Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
-    const cur_idx  =  songs.indexOf(song);
+    const songs     = Array.from(song.parentElement.querySelectorAll('span.song-line[id]'));
+    const songs_len = songs.length;
+
+    const lines     = lines_in_window(songs);
+
+    const ln_off    = 1;
+    const pg_off    = Math.ceil(lines / 8);
+
+    const cur_idx   = songs.indexOf(song);
     if   (cur_idx === -1) return;
 
-    const step_lr  = e.ctrlKey ? songs.length : 10;
-    const step_ud  = e.ctrlKey ? songs.length :  1;
+    const step_lr   = e.ctrlKey ? songs_len : Math.max(lines - (pg_off * 2) - 1, 1);
+    const step_ud   = e.ctrlKey ? songs_len : 1;
 
     let   new_idx;
     let   scr_idx;
@@ -524,28 +562,28 @@ function kb_arrows(e) {
     switch (k) {
       case "ArrowLeft":
         new_idx = Math.max(cur_idx - step_lr, 0);
-        scr_idx = Math.max(new_idx - 2,       0);
+        scr_idx = Math.max(new_idx - pg_off,  0);
         is_dist = true;
         block   = 'start';
         break;
 
       case "ArrowRight":
-        new_idx = Math.min(cur_idx + step_lr, songs.length - 1);
-        scr_idx = Math.min(new_idx + 2,       songs.length - 1);
+        new_idx = Math.min(cur_idx + step_lr, songs_len - 1);
+        scr_idx = Math.min(new_idx + pg_off,  songs_len - 1);
         is_dist = true;
         block   = 'end';
         break;
 
       case "ArrowUp":
         new_idx = Math.max(cur_idx - step_ud, 0);
-        scr_idx = Math.max(new_idx - 1,       0);
+        scr_idx = Math.max(new_idx - ln_off,  0);
         is_dist = e.ctrlKey;
         block   = 'start';
         break;
 
       case "ArrowDown":
-        new_idx = Math.min(cur_idx + step_ud, songs.length - 1);
-        scr_idx = Math.min(new_idx + 1,       songs.length - 1);
+        new_idx = Math.min(cur_idx + step_ud, songs_len - 1);
+        scr_idx = Math.min(new_idx + ln_off,  songs_len - 1);
         is_dist = e.ctrlKey;
         block   = 'end';
         break;
