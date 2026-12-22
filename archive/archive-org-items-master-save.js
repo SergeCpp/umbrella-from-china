@@ -343,9 +343,6 @@ function item_arrows(container, event) {
   const wrapper  = inner    .parentElement;
   const results  = wrapper  .parentElement;
 
-  const index    = wrapper  .item_index;
-  if   (index  === undefined) return;
-
   const in_chlds = Array.from(inner.children);
   const ix_cell  = in_chlds.indexOf(container);
 
@@ -512,25 +509,35 @@ function item_arrows(container, event) {
     }
   }
 
-  const   to_index = wrapper_go ? wrapper_go.item_index : undefined;
-  if     (to_index === undefined) return;
+  const to_cell  = wr_cell(wrapper_go);
+  if  (!to_cell) return;
 
-  const   to_cell  = wr_cell(wrapper_go);
-  if    (!to_cell) return;
+  const go_vert  = wrapper_go.getBoundingClientRect().top - wrapper.getBoundingClientRect().top;
+
+  let   to_dest;
+  let   to_block;
+
+  if   (go_vert  <  0) {
+        to_dest  =  to_cell;
+        to_block = 'start';
+  }
+  if   (go_vert  >  0) {
+        to_dest  =                   wrapper_go;
+        to_block =  is_fit_in_window(wrapper_go) ? 'end' : 'start';
+  }
+  if   (go_vert === 0) {
+        to_dest  =  to_cell;
+        to_block = 'start';
+  }
 
   go_cell(to_cell, 'noscroll');
 
-  if (is_within_window(to_cell)) return;
+  if   (is_within_window(to_dest)) return;
 
-  const to_block = to_index < index ? 'start'
-                 : to_index > index ? 'end'
-                 : null;
-  if  (!to_block)  return;
+  const is_close    = Math.abs(go_vert) < (inner.getBoundingClientRect().height * 1.6);
+  const to_behavior = is_close || is_far_from_window(to_dest) ? 'instant' : 'smooth';
 
-  const is_next     = Math.abs(to_index - index) === 1;
-  const to_behavior = is_next || is_far_from_window(to_cell) ? 'instant' : 'smooth';
-
-  to_cell.scrollIntoView({ behavior: to_behavior, block: to_block });
+  to_dest.scrollIntoView({ behavior: to_behavior, block: to_block });
 }
 
 function item_details_close(container) {
