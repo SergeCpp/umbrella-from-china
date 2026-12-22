@@ -182,26 +182,20 @@ function lines_in_window(songs) {
   const  songs_len  = songs.length;
   if   (!songs_len) return undefined;
 
-  const  s0_rect    = songs[0].getBoundingClientRect();
+  const  s0         = songs[0];
+  const  s0_rect    = s0.getBoundingClientRect();
+
+  const  sl         = songs[songs_len - 1];
+  const  sl_rect    = sl.getBoundingClientRect();
+
+  const  ss_margin  = parseFloat(getComputedStyle(s0).marginBottom); // no top margin is set for song
+  const  ss_height  = sl_rect.bottom + ss_margin - s0_rect.top;
+
   const  wn_height  = window.innerHeight;
-  let    lines_raw;
 
-  // Both branches give the same results
-  //
-  if    (songs_len  === 1) {
-    const s0_margin = parseFloat(getComputedStyle(songs[0]).marginBottom); // no top margin
-    const s0_step   = s0_rect.height + s0_margin;
+  const  lines_raw  = (wn_height + ss_margin) * songs_len / ss_height;
 
-    lines_raw       = wn_height / s0_step;
-  }
-  else {
-    const sl_rect   = songs[songs_len - 1].getBoundingClientRect();
-    const ss_step   = sl_rect.top - s0_rect.top;
-
-    lines_raw       = wn_height * (songs_len - 1) / ss_step;
-  }
-
-  const  lines = Math.floor(lines_raw + 0.001) || 1;
+  const  lines      = Math.floor(lines_raw + 0.001) || 1;
 
   return lines;
 }
