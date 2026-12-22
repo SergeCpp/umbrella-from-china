@@ -1,3 +1,56 @@
+/* Window */
+
+function is_far_from_window(element) {
+  if   (!element) return undefined;
+
+  const  el_rect  = element.getBoundingClientRect();
+  const  el_mid   = (el_rect.top + el_rect.bottom) / 2;
+  const  el_half  = (el_rect.bottom - el_rect.top) / 2;
+
+  const  vi_mid   = window.innerHeight / 2;
+  const  vi_half  = vi_mid;
+
+  const  el_dist  = Math.abs(el_mid - vi_mid) - (el_half + vi_half);
+  const  vi_dist  = window.innerHeight * 2;
+  const  is_far   = el_dist > vi_dist;
+
+  return is_far;
+}
+
+function is_fit_in_window(element, element_2 = null) {
+  if   (!element)  return undefined;
+
+  const  el_rect   = element.getBoundingClientRect();
+
+  const  el_top    = el_rect.top;
+  let    el_height = el_rect.height;
+
+  if    (element_2)  el_height = element_2.getBoundingClientRect().bottom - el_top;
+
+  const  wn_height = window.innerHeight;
+
+  const  eps       = 0.5; // see player:scroll_to_view
+
+  return el_height < (wn_height + eps);
+}
+
+function is_within_window(element, element_2 = null) {
+  if   (!element)  return undefined;
+
+  const  el_rect   = element.getBoundingClientRect();
+
+  const  el_top    = el_rect.top;
+  let    el_bottom = el_rect.bottom;
+
+  if    (element_2)  el_bottom = element_2.getBoundingClientRect().bottom;
+
+  const  wn_height = window.innerHeight;
+
+  const  eps       = 0.5; // see player:scroll_to_view
+
+  return (el_top > (0 - eps)) && (el_bottom < (wn_height + eps));
+}
+
 /* Ordinals */
 
 // Of curr_length anyway
@@ -290,13 +343,20 @@ function item_arrows(container, event) {
   const wrapper  = inner    .parentElement;
   const results  = wrapper  .parentElement;
 
+  const index    = wrapper  .item_index;
+  if   (index  === undefined) return;
+
   const in_chlds = Array.from(inner.children);
   const ix_cell  = in_chlds.indexOf(container);
 
-  const go_cell  =  cell => {
+  const go_cell  = (cell, noscroll = false) => {
     if   (!cell || (cell === container)) return;
+
     event.preventDefault();
-    if   (is_title (cell)) cell.querySelector("a").focus(); else cell.focus();
+
+    const to_focus = is_title(cell) ? cell.querySelector("a") : cell;
+
+          to_focus.focus({ preventScroll: noscroll != false });
   };
 
   const wr_cell  =  wrap => {
@@ -452,7 +512,25 @@ function item_arrows(container, event) {
     }
   }
 
-  go_cell(wr_cell(wrapper_go));
+  const   to_index = wrapper_go ? wrapper_go.item_index : undefined;
+  if     (to_index === undefined) return;
+
+  const   to_cell  = wr_cell(wrapper_go);
+  if    (!to_cell) return;
+
+  go_cell(to_cell, 'noscroll');
+
+  if (is_within_window(to_cell)) return;
+
+  const to_block = to_index < index ? 'start'
+                 : to_index > index ? 'end'
+                 : null;
+  if  (!to_block)  return;
+
+  const is_next     = Math.abs(to_index - index) === 1;
+  const to_behavior = is_next || is_far_from_window(to_cell) ? 'instant' : 'smooth';
+
+  to_cell.scrollIntoView({ behavior: to_behavior, block: to_block });
 }
 
 function item_details_close(container) {
@@ -521,14 +599,8 @@ function item_details(container, ensure_open = false, jump_to_item = false, link
   let scrolled = false;
 
   if (jump_to_item) {
-    const wr_rect = wrapper.getBoundingClientRect();
-    const wr_mid  = (wr_rect.top + wr_rect.bottom) / 2;
-    const wr_half = (wr_rect.bottom - wr_rect.top) / 2;
-    const vi_mid  = window.innerHeight / 2;
-    const vi_half = vi_mid;
-    const wr_dist = Math.abs(wr_mid - vi_mid) - (wr_half + vi_half);
-    const vi_dist = window.innerHeight * 2;
-    const is_near = wr_dist < vi_dist;
+    const is_far  = is_far_from_window(wrapper);
+    const is_near = is_far === false;
 
     if   (is_near) {
       container.focus({ preventScroll: true });
