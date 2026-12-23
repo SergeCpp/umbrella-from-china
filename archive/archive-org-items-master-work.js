@@ -330,10 +330,12 @@ function item_keydown(container, event) {
 
 function item_arrows(container, event) {
   const key      = event.key;
+
   const is_left  = key === 'ArrowLeft';
   const is_right = key === 'ArrowRight';
   const is_up    = key === 'ArrowUp';
   const is_down  = key === 'ArrowDown';
+
   if  (!is_left && !is_right && !is_up && !is_down) return;
 
   const is_item  = elem => elem && elem.className.includes("item" );
@@ -509,32 +511,68 @@ function item_arrows(container, event) {
     }
   }
 
-  const to_cell  = wr_cell(wrapper_go);
-  if  (!to_cell) return;
+  //
 
-  const go_vert  = wrapper_go.getBoundingClientRect().top - wrapper.getBoundingClientRect().top;
+  const   to_cell  = wr_cell(wrapper_go);
+  if    (!to_cell)   return;
 
-  let   to_dest;
-  let   to_block;
+  go_cell(to_cell,  'noscroll');
 
-  if   (go_vert  <  0) {
-        to_dest  =  to_cell;
-        to_block = 'start';
+  //
+
+  if   (wrapper_go === wrapper) return;
+
+  const go_vert     =  wrapper_go.getBoundingClientRect().top - wrapper.getBoundingClientRect().top;
+
+  let   to_dest     =  null;
+  let   to_block    =  null;
+  let   is_visible  =  undefined;
+
+  if   (go_vert < 0) {
+    const wr_above = wrapper_go.previousElementSibling;
+
+    if (is_item(wr_above) && is_fit_in_window(wr_above, wrapper_go)) {
+      to_dest = wr_above;
+      to_block = 'start';
+      is_visible = is_within_window(wr_above, wrapper_go);
+    }
+    else {
+      to_dest = wrapper_go;
+      to_block = 'start';
+      is_visible = is_within_window(wrapper_go);
+    }
   }
-  if   (go_vert  >  0) {
-        to_dest  =                   wrapper_go;
-        to_block =  is_fit_in_window(wrapper_go) ? 'end' : 'start';
+  if   (go_vert > 0) {
+    const wr_below = wrapper_go.nextElementSibling;
+
+    if (is_item(wr_below)) {
+      if (is_fit_in_window(wrapper_go, wr_below)) {
+        to_dest = wr_below;
+        to_block = 'end';
+        is_visible = is_within_window(wrapper_go, wr_below);
+      }
+      else {
+        const in_below = wr_below.firstElementChild;
+
+        if (is_fit_in_window(wrapper_go, in_below)) {
+          to_dest = in_below;
+          to_block = 'end';
+          is_visible = is_within_window(wrapper_go, in_below);
+        }
+      }
+    }
+
+    if (!to_dest) {
+      to_dest    =                  wrapper_go;
+      to_block   = is_fit_in_window(wrapper_go) ? 'end' : 'start';
+      is_visible = is_within_window(wrapper_go);
+    }
   }
-  if   (go_vert === 0) {
-        to_dest  =  to_cell;
-        to_block = 'start';
-  }
 
-  go_cell(to_cell, 'noscroll');
+  if   (is_visible) return;
 
-  if   (is_within_window(to_dest)) return;
-
-  const is_close    = Math.abs(go_vert) < (inner.getBoundingClientRect().height * 1.6);
+  const inner_go    = wrapper_go.firstElementChild;
+  const is_close    = Math.abs(go_vert) < (inner_go.getBoundingClientRect().height * 1.6);
   const to_behavior = is_close || is_far_from_window(to_dest) ? 'instant' : 'smooth';
 
   to_dest.scrollIntoView({ behavior: to_behavior, block: to_block });
