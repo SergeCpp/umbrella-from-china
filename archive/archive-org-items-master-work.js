@@ -511,24 +511,22 @@ function item_arrows(container, event) {
     }
   }
 
-  //
+  // Set focus
 
   const   to_cell  = wr_cell(wrapper_go);
   if    (!to_cell)   return;
 
   go_cell(to_cell,  'noscroll');
 
-  //
+  // Scroll to (if needed)
 
-  if   (wrapper_go === wrapper) return;
+  if (wrapper_go === wrapper) return;
 
-  const go_vert     =  wrapper_go.getBoundingClientRect().top - wrapper.getBoundingClientRect().top;
+  let to_dest     =  null;
+  let to_block    =  null;
+  let is_visible  =  undefined;
 
-  let   to_dest     =  null;
-  let   to_block    =  null;
-  let   is_visible  =  undefined;
-
-  if   (go_vert < 0) {
+  if (wrapper_go.item_index < wrapper.item_index) { // Go up
     const wr_above = wrapper_go.previousElementSibling;
 
     if (is_item(wr_above) && is_fit_in_window(wr_above, wrapper_go)) {
@@ -542,7 +540,7 @@ function item_arrows(container, event) {
       is_visible = is_within_window(wrapper_go);
     }
   }
-  if   (go_vert > 0) {
+  else { // Go down
     const wr_below = wrapper_go.nextElementSibling;
 
     if (is_item(wr_below)) {
@@ -570,6 +568,11 @@ function item_arrows(container, event) {
   }
 
   if   (is_visible) return;
+
+  const go_vert     = to_block === 'start' ? 0                  - to_dest.getBoundingClientRect().top
+                    : to_block === 'end'   ? window.innerHeight - to_dest.getBoundingClientRect().bottom
+
+                    : wrapper_go.getBoundingClientRect().top    - wrapper.getBoundingClientRect().top;
 
   const inner_go    = wrapper_go.firstElementChild;
   const is_close    = Math.abs(go_vert) < (inner_go.getBoundingClientRect().height * 1.6);
