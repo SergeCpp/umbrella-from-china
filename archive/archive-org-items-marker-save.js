@@ -218,13 +218,17 @@ function set_elem_arrows_plane(index, chain, coord) {
     }
   }
 
-  elem.onkeydown = (event) => {
+  const  prev_kd = elem.onkeydown;
+
+  elem.onkeydown = event => {
     const key = event.key;
-    const to  = key === 'ArrowLeft'  ? to_left
-              : key === 'ArrowRight' ? to_right
-              : key === 'ArrowUp'    ? to_up
-              : key === 'ArrowDown'  ? to_down
-                                     : null;
+    if  (!key.startsWith('Arrow')) { if (prev_kd) prev_kd(event); return; }
+
+    const to  = key  === 'ArrowLeft'  ? to_left
+              : key  === 'ArrowRight' ? to_right
+              : key  === 'ArrowUp'    ? to_up
+              : key  === 'ArrowDown'  ? to_down
+                                      : null;
     if (to) {
       event.preventDefault();
       to.focus();
@@ -771,9 +775,9 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
   const quartile3    = get_percentile(75);
   const percentile90 = get_percentile(90);
 
-  const button_goto  = text =>
+  const button_goto  = (ids, text) =>
       '<span ' +
-      'class="span-btn" ' +
+      'class="span-btn" id="span-btn-' + what + '-' + ids + '" ' +
       'role ="button" tabindex="0" ' +
       'onkeydown="if ((event.key === \'Enter\') || (event.key === \' \')) event.preventDefault();" ' +
       'onkeyup  ="if ((event.key === \'Enter\') || (event.key === \' \')) ' +
@@ -790,15 +794,34 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
       'onkeyup  ="if ((event.key === \'Enter\') || (event.key === \' \')) ' +
                  'date_change_menu(\'' + what + '\');" ' +
       'onclick  ="date_change_menu(\'' + what + '\')" ' +
-      '>' + date + '</span>'             + '&hairsp;' + ':') +
-                                           '&hairsp;' +
-     button_goto('Min ' + min          ) + '&hairsp;' +
-     button_goto('10% ' + percentile10 ) + '&hairsp;' +
-     button_goto('25% ' + quartile1    ) + '&hairsp;' +
-     button_goto('50% ' + median       ) + '&hairsp;' +
-     button_goto('75% ' + quartile3    ) + '&hairsp;' +
-     button_goto('90% ' + percentile90 ) + '&hairsp;' +
-     button_goto('Max ' + max);
+      '>' + date + '</span>'                    + '&hairsp;' + ':') +
+                                                  '&hairsp;' +
+     button_goto('min', 'Min ' + min          ) + '&hairsp;' +
+     button_goto('10p', '10% ' + percentile10 ) + '&hairsp;' +
+     button_goto('25p', '25% ' + quartile1    ) + '&hairsp;' +
+     button_goto('50p', '50% ' + median       ) + '&hairsp;' +
+     button_goto('75p', '75% ' + quartile3    ) + '&hairsp;' +
+     button_goto('90p', '90% ' + percentile90 ) + '&hairsp;' +
+     button_goto('max', 'Max ' + max);
+}
+
+function set_percentile_arrows() {
+  set_chain_arrows_plane(
+    ['span-btn-prev',     'span-btn-prev-min', 'span-btn-prev-10p', 'span-btn-prev-25p',
+     'span-btn-prev-50p', 'span-btn-prev-75p', 'span-btn-prev-90p', 'span-btn-prev-max',
+     'span-btn-curr',     'span-btn-curr-min', 'span-btn-curr-10p', 'span-btn-curr-25p',
+     'span-btn-curr-50p', 'span-btn-curr-75p', 'span-btn-curr-90p', 'span-btn-curr-max']);
+}
+
+function goto_date_change(what) {
+  const  menu = document.getElementById('span-btn-' + what);
+  if   (!menu)  return;
+
+  menu.focus({ preventScroll: true });
+
+  const behavior = is_far_from_window(menu) ? 'instant' : 'smooth';
+
+  menu.scrollIntoView({ behavior, block: 'center' });
 }
 
 function goto_percentile(elem, what, field) {

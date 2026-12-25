@@ -866,6 +866,8 @@ function render_finished() {
   container.onkeyup   = event => results_keyup  (event);
   container.onkeydown = event => results_keydown(event);
 
+  set_percentile_arrows();
+
   set_chain_arrows_plane   (chks_chain);
   init_chks_filtered_states(chks_chain);
 

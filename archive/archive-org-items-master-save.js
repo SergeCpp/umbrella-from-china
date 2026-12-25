@@ -325,7 +325,21 @@ function item_keyup(container, event) {
     if (is_mod_key(event, 'Space')) return;
 
     item_click(container, event);
+    return;
   }
+
+  const   code = event.code;
+  let     what = null;
+
+  switch (code) {
+    case 'KeyP': what = "prev"; break;
+    case 'KeyC': what = "curr"; break;
+  }
+
+  if (!what) return;
+  if (is_mod_key(event)) return;
+
+  goto_date_change(what);
 }
 
 function item_keydown(container, event) {
@@ -896,10 +910,12 @@ function linkage_keydown(linkage, event) {
 
 function linkage_arrows(linkage, event) {
   const key      = event.key;
+
   const is_left  = key === 'ArrowLeft';
   const is_right = key === 'ArrowRight';
   const is_up    = key === 'ArrowUp';
   const is_down  = key === 'ArrowDown';
+
   if  (!is_left && !is_right && !is_up && !is_down) return;
 
   const nowrap   = linkage.parentElement;
