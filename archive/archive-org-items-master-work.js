@@ -51,6 +51,16 @@ function is_within_window(element, element_2 = null) {
   return (el_top > (0 - eps)) && (el_bottom < (wn_height + eps));
 }
 
+/* Keyboard */
+
+function is_mod_key(event, shift_hide = null) {
+  if  (event.altKey || event.ctrlKey || event.metaKey) return true;
+  if (!event.shiftKey) return false;
+  if (!shift_hide)     return true;
+
+  return typeof shift_hide === "string" ? shift_hide !== event.code : !shift_hide.includes(event.code);
+}
+
 /* Ordinals */
 
 // Of curr_length anyway
@@ -252,6 +262,8 @@ function add_details_for_item(index, rank_details, hv_details, mood_details) {
   details_for_items[index] = details;
 }
 
+/* Events */
+
 function find_container(event, handler, title = false) {
   const classes =
     (title ? ".item-title-container, " : "") + ".item-stat-container, .item-grow-container";
@@ -310,6 +322,8 @@ function item_click(container, event) {
 function item_keyup(container, event) {
   const key = event.key;
   if ((key === 'Enter') || (key === ' ')) {
+    if (is_mod_key(event, 'Space')) return;
+
     item_click(container, event);
   }
 }
@@ -319,6 +333,7 @@ function item_keydown(container, event) {
   const is_title = (elem) => elem.className.includes("title");
 
   if ((key === 'Enter') || (key === ' ')) {
+    if (is_mod_key(event, 'Space')) return;
     if (is_title(container)) return;
 
     event.preventDefault();
@@ -355,7 +370,7 @@ function item_arrows(container, event) {
 
     const to_focus = is_title(cell) ? cell.querySelector("a") : cell;
 
-          to_focus.focus({ preventScroll: noscroll != false });
+          to_focus.focus({ focusVisible: true, preventScroll: noscroll != false });
   };
 
   const wr_cell  =  wrap => {

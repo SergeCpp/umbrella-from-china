@@ -822,8 +822,8 @@ function goto_percentile(elem, what, field) {
 
   let    wrapper  = child;
   const  wr_first = child;
-  let    nearest  = null;
-  let    nr_dist  = Infinity;
+  let     nearest = null;
+  let     nr_diff = Infinity;
 
   do {
     const   item     = wrapper.item_data;
@@ -838,10 +838,10 @@ function goto_percentile(elem, what, field) {
     }
 
     if (it_val_n !== undefined) {
-      const  dist = Math.abs(it_val_n - value_n);
+      const  diff = Math.abs(it_val_n - value_n);
 
-      if (nr_dist > (dist + 0.000_001)) {
-          nr_dist =  dist;
+      if (nr_diff > (diff + 0.000_001)) {
+          nr_diff =  diff;
           nearest =  wrapper;
       }
 
@@ -851,7 +851,7 @@ function goto_percentile(elem, what, field) {
 
     if (it_val_s && (it_val_s === value_s)) {
       nearest = wrapper;
-      nr_dist = 0;
+      nr_diff = 0;
       break;
     }
 
@@ -869,24 +869,41 @@ function goto_percentile(elem, what, field) {
 
   cell.focus({ focusVisible: true, preventScroll: true });
 
-  let  dest;
-  let  block;
-
-  let  wr_last = results.lastElementChild;
+  let wr_last   = results.lastElementChild;
 
   while (!is_item(wr_last)) wr_last = wr_last.previousElementSibling; // At least one wrapper (item) here
 
-  if  (is_fit_in_window(wr_first, nearest)) {
-    dest  = wr_first;
-    block = 'start';
-  }
-  else if (is_fit_in_window(nearest, wr_last)) {
+  let dest;
+  let block;
+
+  if (is_fit_in_window(wr_first, wr_last)) {
     dest  = wr_last;
     block = 'end';
   }
   else {
-    dest  =                  nearest;
-    block = is_fit_in_window(nearest) ? 'center' : 'start';
+    const r_fs   = wr_first.getBoundingClientRect();
+    const r_nr   =  nearest.getBoundingClientRect();
+    const r_ls   =  wr_last.getBoundingClientRect();
+
+    const nr_mid = (r_nr.top    + r_nr.bottom) / 2;
+
+    const d_fn   =    nr_mid    - r_fs.top;
+    const d_nl   =  r_ls.bottom -   nr_mid;
+
+    const wn_mid = window.innerHeight / 2;
+
+    if      (d_fn < wn_mid) {
+      dest  = wr_first;
+      block = 'start';
+    }
+    else if (d_nl < wn_mid) {
+      dest  = wr_last;
+      block = 'end';
+    }
+    else {
+      dest  =                  nearest;
+      block = is_fit_in_window(nearest) ? 'center' : 'start';
+    }
   }
 
   const behavior = is_far_from_window(dest) ? 'instant' : 'smooth';
