@@ -743,8 +743,8 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
   let format = null;
 
   switch (sort_by) {
-    case "ratio": format = (value) => value.toFixed(3);     break;
-    case "views": format = (value) => format_number(value); break;
+    case "ratio": format = value => value.toFixed(3);     break;
+    case "views": format = value => format_number(value); break;
   }
 
   sort_results(results, show_by, sort_by);
@@ -760,7 +760,7 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
   const min = format(results[results.length - 1]?.[field] || 0);
 
   // Simple percentile approximations (array is already sorted)
-  const get_percentile = (percent) => {
+  const get_percentile = percent => {
     const index = Math.floor((100 - percent) / 100 * results.length);
     return format(results[index]?.[field] || 0);
   };
@@ -771,22 +771,127 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
   const quartile3    = get_percentile(75);
   const percentile90 = get_percentile(90);
 
-  stats_percentiles_text_inner[what] =
-    format_nowrap(cap_first(what) + '&thinsp;' +
+  const button_goto  = text =>
       '<span ' +
-      'class="span-btn" id="span-btn-' + what + '" role="button" tabindex="0" ' +
+      'class="span-btn" ' +
+      'role ="button" tabindex="0" ' +
+      'onkeydown="if ((event.key === \'Enter\') || (event.key === \' \')) event.preventDefault();" ' +
+      'onkeyup  ="if ((event.key === \'Enter\') || (event.key === \' \')) ' +
+                 'goto_percentile(this, \'' + what + '\', \'' + field + '\');" ' +
+      'onclick  ="goto_percentile(this, \'' + what + '\', \'' + field + '\')" ' +
+      '>' + format_nowrap(text) + '</span>';
+
+  stats_percentiles_text_inner[what] =     // 6px is padding + border of the span-btn (matches rightmost one)
+    format_nowrap('<span style="padding-left: 6px;">' + cap_first(what) + '</span>' + '&thinsp;' +
+      '<span ' +
+      'class="span-btn" id="span-btn-' + what + '" ' +
+      'role ="button" tabindex="0" ' +
       'onkeydown="if ((event.key === \'Enter\') || (event.key === \' \')) event.preventDefault();" ' +
       'onkeyup  ="if ((event.key === \'Enter\') || (event.key === \' \')) ' +
                  'date_change_menu(\'' + what + '\');" ' +
       'onclick  ="date_change_menu(\'' + what + '\')" ' +
-      '>' + date + '</span>' + '&thinsp;' + ':') + '&ensp;' +
-    format_nowrap('Min ' + min            + ',') + '&ensp;' +
-    format_nowrap('10% ' + percentile10   + ',') + '&ensp;' +
-    format_nowrap('25% ' + quartile1      + ',') + '&ensp;' +
-    format_nowrap('50% ' + median         + ',') + '&ensp;' +
-    format_nowrap('75% ' + quartile3      + ',') + '&ensp;' +
-    format_nowrap('90% ' + percentile90   + ',') + '&ensp;' +
-    format_nowrap('Max ' + max);
+      '>' + date + '</span>'             + '&hairsp;' + ':') +
+                                           '&hairsp;' +
+     button_goto('Min ' + min          ) + '&hairsp;' +
+     button_goto('10% ' + percentile10 ) + '&hairsp;' +
+     button_goto('25% ' + quartile1    ) + '&hairsp;' +
+     button_goto('50% ' + median       ) + '&hairsp;' +
+     button_goto('75% ' + quartile3    ) + '&hairsp;' +
+     button_goto('90% ' + percentile90 ) + '&hairsp;' +
+     button_goto('Max ' + max);
+}
+
+function goto_percentile(elem, what, field) {
+  const  is_ratio = field.startsWith("ratio");
+
+  const  value_s  = elem.textContent.slice(4).replaceAll('\u2007', '').replaceAll('\u2009', '');
+  if   (!value_s)   return;
+
+  const  value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
+
+  const  is_item  = el => el && el.className.includes("item");
+
+  const  results  = document.getElementById("results");
+  if   (!results)   return;
+
+  let    child    = results.firstElementChild;
+  if   (!child)     return;
+
+  while (child  && !is_item(child)) child = child.nextElementSibling;
+  if   (!child)     return;
+
+  let    wrapper  = child;
+  const  wr_first = child;
+  let    nearest  = null;
+  let    nr_dist  = Infinity;
+
+  do {
+    const   item     = wrapper.item_data;
+    if    (!item)      return;
+
+    let     it_val_n = undefined;
+    let     it_val_s = undefined;
+
+    switch (what) {
+      case "prev": if (!item.no_prev) it_val_n = item.item_prev[field]; break;
+      case "curr": if (!item.is_prev) it_val_n = item          [field]; break;
+    }
+
+    if (it_val_n !== undefined) {
+      const  dist = Math.abs(it_val_n - value_n);
+
+      if (nr_dist > (dist + 0.000_001)) {
+          nr_dist =  dist;
+          nearest =  wrapper;
+      }
+
+      if (is_ratio) it_val_s = it_val_n.toFixed(3);
+      else          it_val_s = it_val_n.toString();
+    }
+
+    if (it_val_s && (it_val_s === value_s)) {
+      nearest = wrapper;
+      nr_dist = 0;
+      break;
+    }
+
+    wrapper = wrapper.nextElementSibling;
+  }
+  while (is_item(wrapper));
+
+  if   (!nearest) return;
+
+  const  inner  = nearest.firstElementChild;
+  const  cells  = Array.from(inner.children);
+  const  cell   = what === "prev" ? cells[1]
+                : what === "curr" ? cells[2] : null;
+  if   (!cell)    return;
+
+  cell.focus({ focusVisible: true, preventScroll: true });
+
+  let  dest;
+  let  block;
+
+  let  wr_last = results.lastElementChild;
+
+  while (!is_item(wr_last)) wr_last = wr_last.previousElementSibling; // At least one wrapper (item) here
+
+  if  (is_fit_in_window(wr_first, nearest)) {
+    dest  = wr_first;
+    block = 'start';
+  }
+  else if (is_fit_in_window(nearest, wr_last)) {
+    dest  = wr_last;
+    block = 'end';
+  }
+  else {
+    dest  =                  nearest;
+    block = is_fit_in_window(nearest) ? 'center' : 'start';
+  }
+
+  const behavior = is_far_from_window(dest) ? 'instant' : 'smooth';
+
+  dest.scrollIntoView({ behavior, block });
 }
 
 function align_stats_percentiles(prev_curr, name) {
