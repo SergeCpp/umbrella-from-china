@@ -81,8 +81,9 @@ https://umbrella-from-china.neocities.org/archive/stats/archive-org-sergecpp-202
 
 https://umbrella-from-china.neocities.org/archive/stats/archive-org-sergecpp-2026-10-15.xml.txt
 https://umbrella-from-china.neocities.org/archive/stats/archive-org-sergecpp-2026-11-15.xml.txt
+https://umbrella-from-china.neocities.org/archive/stats/archive-org-sergecpp-2026-12-26.xml.txt
 -----------------------------------------------------------
-1 dates + 29 stats + 1 subjects + 1 descriptions = 32 files
+1 dates + 30 stats + 1 subjects + 1 descriptions = 33 files
 
 All images listed are used actually
 -----------------------------------
@@ -401,9 +402,9 @@ https://umbrella-from-china.neocities.org/ziyan-dancer.txt
 -------------------------------------------
 1 css + 30 html + 36 txt + 1 xml = 68 files
 
-The total number of the site files is 333 // (28 + 32 + 5 + 68) texts + (130 + 70) images
+The total number of the site files is 334 // (28 + 33 + 5 + 68) texts + (130 + 70) images
 
-The total weight of the site files is less than 83 megabytes
+The total weight of the site files is less than 84 megabytes
 
 No external images hotlinking, all images are hosted on this site
 
