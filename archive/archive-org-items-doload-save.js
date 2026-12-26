@@ -205,8 +205,9 @@ function parse_sect_desc(text) {
 // 2026-09-15 Text: 538 674 chars, JSON: 321 497 chars
 // 2026-10-15 Text: 539 126 chars, JSON: 321 948 chars
 // 2026-11-15 Text: 539 412 chars, JSON: 322 235 chars
+// 2026-12-26 Text: 540 254 chars, JSON: 323 078 chars
 //
-// Text: 10.3 ms / 10
+// Text: 10.5 ms / 10
 // DOM : 80.2 ms / 1
 //
 function parse_stat_text_test(text) { // Rename: text_test <-> text

@@ -328,18 +328,10 @@ function item_keyup(container, event) {
     return;
   }
 
-  const   code = event.code;
-  let     what = null;
-
-  switch (code) {
-    case 'KeyP': what = "prev"; break;
-    case 'KeyC': what = "curr"; break;
-  }
-
-  if (!what) return;
+  if (event.code !== 'KeyP') return;
   if (is_mod_key(event)) return;
 
-  goto_date_change(what);
+  head_percentile(container);
 }
 
 function item_keydown(container, event) {

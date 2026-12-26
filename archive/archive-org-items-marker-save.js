@@ -813,21 +813,83 @@ function set_percentile_arrows() {
      'span-btn-curr-50p', 'span-btn-curr-75p', 'span-btn-curr-90p', 'span-btn-curr-max']);
 }
 
-function goto_date_change(what) {
-  const  menu = document.getElementById('span-btn-' + what);
-  if   (!menu)  return;
+function head_percentile(cell) {
+  const  inner    = cell .parentElement;
+  const  wrapper  = inner.parentElement;
 
-  menu.focus({ preventScroll: true });
+  const  cells    = Array.from(inner.children);
+  const  cell_idx = cells.indexOf(cell);
 
-  const behavior = is_far_from_window(menu) ? 'instant' : 'smooth';
+  const  what     = cell_idx === 1 ? "prev"
+                  : cell_idx === 2 ? "curr"
+                  : null;
+  if   (!what)      return;
 
-  menu.scrollIntoView({ behavior, block: 'center' });
+  let    dest     = document.getElementById('span-btn-' + what + '-min');
+  if   (!dest)      return;
+
+  const  field    = dest.getAttribute('onclick').slice(-11, -2);
+  if   (!field)     return;
+
+  const  is_ratio = field.startsWith("ratio");
+
+  const  item     = wrapper.item_data;
+  if   (!item)      return;
+
+  let    it_val_n = undefined;
+  let    it_val_s = undefined;
+
+  switch (what) {
+    case "prev": if (!item.no_prev) it_val_n = item.item_prev[field]; break;
+    case "curr": if (!item.is_prev) it_val_n = item          [field]; break;
+  }
+
+  if  (it_val_n === undefined) return;
+
+  if  (is_ratio)    it_val_s = it_val_n.toFixed(3);
+  else              it_val_s = it_val_n.toString();
+
+  if (!it_val_s)    return;
+
+  const  ids_list = ['min', '10p', '25p', '50p', '75p', '90p', 'max'];
+  let     nearest = null;
+  let     nr_diff = Infinity;
+
+  for (const ids of ids_list) {
+    const  btn     = document.getElementById('span-btn-' + what + '-' + ids);
+    if   (!btn)      continue;
+
+    const  value_s = btn.textContent.slice(4).replaceAll('\u2007', "").replaceAll('\u2009', "");
+    if   (!value_s)  continue;
+
+    if    (value_s === it_val_s) {
+      nearest = btn;
+      nr_diff = 0;
+      break;
+    }
+
+    const  value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
+    const  diff     = Math.abs(value_n - it_val_n);
+
+    if (nr_diff > (diff + 0.000_001)) {
+        nr_diff =  diff;
+        nearest =  btn;
+    }
+  }
+
+  dest = nearest;
+
+  dest.focus({ preventScroll: true });
+
+  const behavior = is_far_from_window(dest) ? 'instant' : 'smooth';
+
+  dest.scrollIntoView({ behavior, block: 'center' });
 }
 
 function goto_percentile(elem, what, field) {
   const  is_ratio = field.startsWith("ratio");
 
-  const  value_s  = elem.textContent.slice(4).replaceAll('\u2007', '').replaceAll('\u2009', '');
+  const  value_s  = elem.textContent.slice(4).replaceAll('\u2007', "").replaceAll('\u2009', "");
   if   (!value_s)   return;
 
   const  value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
