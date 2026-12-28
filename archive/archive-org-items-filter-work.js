@@ -304,7 +304,7 @@ function filter_route(
   const description_str = input_values["description"];
 
   // Title: field prefix
-  let is_title_identifier = false; // Use identifier instead title
+  let is_title_identifier = false; // Use identifier instead of title
   [is_title_identifier, title_str] = get_title_prefix(title_str);
 
   if (!input_allowed_chars(collections_str) ||
@@ -357,8 +357,8 @@ function filter_route(
 
   /////////////////////////////////
   // Views / Ratios: field prefixes
-  let is_dl_old = false; // Use old instead dl, old = dl without last month
-  let is_mo_23  = false; // Use 23 days instead month, 23 days = month withoul last week
+  let is_dl_old = false; // Use old instead of dl, old = dl without last month
+  let is_mo_23  = false; // Use 23 days instead of month, 23 days = month without last week
   let is_wk_7   = false; // This flag is not used, week === 7 days
 
   [is_dl_old, dl_min_str, dl_max_str] = get_views_prefix(dl_min_str, dl_max_str);
@@ -754,7 +754,7 @@ function filter_route(
   }
 
   // Views: values
-  if (!dl_min_agg && !dl_max_agg) { // For agg min > max is allowed
+  if (!dl_min_agg && !dl_max_agg) { // For agg, min > max is allowed
     const dl_min_cnt = parseInt(dl_min_str, 10);
     const dl_max_cnt = parseInt(dl_max_str, 10);
 
@@ -765,7 +765,7 @@ function filter_route(
     }
   }
 
-  if (!mo_min_agg && !mo_max_agg) { // For agg min > max is allowed
+  if (!mo_min_agg && !mo_max_agg) { // For agg, min > max is allowed
     const mo_min_cnt = parseInt(mo_min_str, 10);
     const mo_max_cnt = parseInt(mo_max_str, 10);
 
@@ -776,7 +776,7 @@ function filter_route(
     }
   }
 
-  if (!wk_min_agg && !wk_max_agg) { // For agg min > max is allowed
+  if (!wk_min_agg && !wk_max_agg) { // For agg, min > max is allowed
     const wk_min_cnt = parseInt(wk_min_str, 10);
     const wk_max_cnt = parseInt(wk_max_str, 10);
 
@@ -870,7 +870,7 @@ function filter_route(
   }
 
   // Favs: values
-  if (!favs_min_agg && !favs_max_agg) { // For agg min > max is allowed
+  if (!favs_min_agg && !favs_max_agg) { // For agg, min > max is allowed
     const favs_min_cnt = parseInt(favs_min_str, 10);
     const favs_max_cnt = parseInt(favs_max_str, 10);
 

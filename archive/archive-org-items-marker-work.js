@@ -732,7 +732,7 @@ const stats_percentiles_text       = { prev: null, curr: null };
 const stats_percentiles_text_inner = { prev: null, curr: null };
 
 // what: "prev" / "curr"
-function compose_stats_percentiles(results, date, what, show_by, sort_by) {
+function compose_stats_percentiles(results_sorted, date, what, show_by, sort_by) {
   let field = null;
 
   switch (show_by + sort_by) {
@@ -751,22 +751,23 @@ function compose_stats_percentiles(results, date, what, show_by, sort_by) {
     case "views": format = value => format_number(value); break;
   }
 
-  sort_results(results, show_by, sort_by);
-
   // Show stats: Min, 10%, 25%, 50%, 75%, 90%, Max
   const stats_text = document.createElement("div");
   stats_text.className = "text-center";
   stats_text.style.color = "#696969"; // DimGray, L41
   stats_percentiles_text[what] = stats_text;
 
+  // Helper
+  const rs_len = results_sorted.length;
+
   // Calculate stats from sorted results
-  const max = format(results[0                 ]?.[field] || 0);
-  const min = format(results[results.length - 1]?.[field] || 0);
+  const max = format(results_sorted[         0]?.[field] || 0);
+  const min = format(results_sorted[rs_len - 1]?.[field] || 0);
 
   // Simple percentile approximations (array is already sorted)
   const get_percentile = percent => {
-    const index = Math.floor((100 - percent) / 100 * results.length);
-    return format(results[index]?.[field] || 0);
+    const index = Math.floor((100 - percent) / 100 * rs_len);
+    return format(results_sorted[index]?.[field] || 0);
   };
 
   const percentile10 = get_percentile(10);
@@ -868,14 +869,18 @@ function head_percentile(cell) {
       break;
     }
 
-    const  value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
-    const  diff     = Math.abs(value_n - it_val_n);
+    const     value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
+    if (isNaN(value_n))  continue;
+
+    const  diff = Math.abs(value_n - it_val_n);
 
     if (nr_diff > (diff + 0.000_001)) {
         nr_diff =  diff;
         nearest =  btn;
     }
   }
+
+  if   (!nearest) return;
 
   dest = nearest;
 
@@ -892,7 +897,8 @@ function goto_percentile(elem, what, field) {
   const  value_s  = elem.textContent.slice(4).replaceAll('\u2007', "").replaceAll('\u2009', "");
   if   (!value_s)   return;
 
-  const  value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
+  const     value_n  = is_ratio ? parseFloat(value_s) : parseInt(value_s, 10);
+  if (isNaN(value_n))  return;
 
   const  is_item  = el => el && el.className.includes("item");
 

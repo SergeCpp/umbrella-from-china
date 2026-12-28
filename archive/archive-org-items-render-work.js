@@ -112,7 +112,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   let only_curr = 0;
   let only_both = 0;
 
-  // Lookup helper for create curr expanded results array
+  // Lookup helper for creating curr expanded results array
   // Create curr expanded results array
   const results_curr_ids = {};
   const results_curr_exp = [];
@@ -197,9 +197,14 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   sort_results(results_prev_exp, show_by, sort_by);
   sort_results(results_curr_exp, show_by, sort_by);
 
+  // For use in compose_stats_percentiles
+  const results_prev_sorted = [];
+  const results_curr_sorted = [];
+
   // Create a map of curr expanded results by identifier
   // Set no_prev actual values in curr expanded results
   // Set is_both actual values in curr expanded results
+  // Fill in results_curr_sorted
   const map_curr_exp = {};
   for (const item of results_curr_exp) {
     const identifier =      item.identifier;
@@ -210,12 +215,19 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
     item.   is_both  = !item.no_prev && !item.is_prev;
 
     map_curr_exp[identifier] = item;
+
+    if (!item.is_prev) results_curr_sorted.push(item);
   }
 
   // Traverse prev expanded and set index_prev in curr expanded
+  // Fill in results_prev_sorted
   for (let index = 0; index < prev_length; index++) {
-    const item = results_prev_exp[index];
-    map_curr_exp[item.identifier].index_prev = index;
+    const item      = results_prev_exp[index];
+    const item_curr_exp = map_curr_exp[item.identifier];
+
+    item_curr_exp.index_prev = index;
+
+    if (!item_curr_exp.no_prev) results_prev_sorted.push(item);
   }
 
   ////////
@@ -410,7 +422,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   process_du_render.pre = performance.now() - time_0;
 
   setTimeout(render_results_dom, 0,
-    results_prev, date_prev, results_curr, date_curr, results_curr_exp, curr_length,
+    results_prev_sorted, date_prev, results_curr_sorted, date_curr, results_curr_exp, curr_length,
     curr_exp_totals, curr_exp_total, curr_exp_media,
     only_prev, only_curr, only_both, plain_items, subst_items,
     horz_marks, vert_marks, rank_marks, mood_marks,
@@ -424,7 +436,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
 }
 
 function render_results_dom(
-    results_prev, date_prev, results_curr, date_curr, results_curr_exp, curr_length,
+    results_prev_sorted, date_prev, results_curr_sorted, date_curr, results_curr_exp, curr_length,
     curr_exp_totals, curr_exp_total, curr_exp_media,
     only_prev, only_curr, only_both, plain_items, subst_items,
     horz_marks, vert_marks, rank_marks, mood_marks,
@@ -458,11 +470,11 @@ function render_results_dom(
                   format_num_str(curr_exp_totals.favorited, 'Item'));
   container.appendChild(totals_div);
 
-  ///////////////////////////////////////////////////////////////////
-  // Both stats displaying (also sorts results_prev and results_curr)
+  ////////////////////////////////////////////////////////////
+  // Both stats displaying. Takes 0.7 ms for these three calls
   //
-  compose_stats_percentiles(results_prev, date_prev, "prev", show_by, sort_by);
-  compose_stats_percentiles(results_curr, date_curr, "curr", show_by, sort_by);
+  compose_stats_percentiles(results_prev_sorted, date_prev, "prev", show_by, sort_by);
+  compose_stats_percentiles(results_curr_sorted, date_curr, "curr", show_by, sort_by);
    //
    render_stats_percentiles(container);
 
@@ -813,7 +825,7 @@ function render_results_dom(
       }
     }
 
-    // Outer wrapper, for border/divider and spacing
+    // Outer wrapper for border/divider and spacing
     const item_wrapper      = document.createElement("div");
     item_wrapper.className  = "item-wrapper item-wrapper-init";
     item_wrapper.item_index = index;
@@ -830,7 +842,7 @@ function render_results_dom(
     container.appendChild(item_wrapper);
     shown_cnt++;
 
-    // Count vievs and favorites diff for shown items
+    // Count views and favorites diff for shown items
     if (is_filtering) {
       add_views_favs_shown(
         no_prev ? null : is_prev ? item : item.item_prev,
