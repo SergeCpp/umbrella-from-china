@@ -703,27 +703,26 @@ function low_first(str) {
 
 /* Sorting */
 
-function sort_results(results, show_by, sort_by) {
-  let field_1 = null;
-  let field_2 = null;
-  let field_3 = null;
+function sort_results(results, sort_field) {
+  let sort_field_2 = null;
+  let sort_field_3 = null;
 
-  switch (show_by + sort_by) {
-    case "old-23-7" + "ratio": field_1 = "ratio_old"; field_2 = "ratio_23"; field_3 = "ratio_7"; break;
-    case "old-23-7" + "views": field_1 = "views_old"; field_2 = "views_23"; field_3 = "views_7"; break;
-    case "all-30-7" + "ratio": field_1 = "ratio_all"; field_2 = "ratio_30"; field_3 = "ratio_7"; break;
-    case "all-30-7" + "views": field_1 = "views_all"; field_2 = "views_30"; field_3 = "views_7"; break;
+  switch (sort_field) {
+    case "ratio_old": sort_field_2 = "ratio_23"; sort_field_3 = "ratio_7"; break;
+    case "views_old": sort_field_2 = "views_23"; sort_field_3 = "views_7"; break;
+    case "ratio_all": sort_field_2 = "ratio_30"; sort_field_3 = "ratio_7"; break;
+    case "views_all": sort_field_2 = "views_30"; sort_field_3 = "views_7"; break;
 
-    default: return; // Unknown parameters
+    default: return; // Unknown sort_field
   }
 
   // Descending by value: max >> min
   //  Ascending by time : min >> max
   results.sort((above, below) =>
-    (below[field_1] - above[field_1]) ||
-    (below[field_2] - above[field_2]) ||
-    (below[field_3] - above[field_3]) ||
-    (above.time_all - below.time_all));
+    (below[sort_field  ] - above[sort_field  ]) ||
+    (below[sort_field_2] - above[sort_field_2]) ||
+    (below[sort_field_3] - above[sort_field_3]) ||
+    (above.time_all      - below.time_all     ));
 }
 
 /* Stats */
@@ -732,21 +731,10 @@ const stats_percentiles_text       = { prev: null, curr: null };
 const stats_percentiles_text_inner = { prev: null, curr: null };
 
 // what: "prev" / "curr"
-function compose_stats_percentiles(results_sorted, date, what, show_by, sort_by) {
-  let field = null;
+function compose_stats_percentiles(results_sorted, date, what, sort_field) {
+  let format;
 
-  switch (show_by + sort_by) {
-    case "old-23-7" + "ratio": field = "ratio_old"; break;
-    case "old-23-7" + "views": field = "views_old"; break;
-    case "all-30-7" + "ratio": field = "ratio_all"; break;
-    case "all-30-7" + "views": field = "views_all"; break;
-
-    default: return; // Unknown parameters
-  }
-
-  let format = null;
-
-  switch (sort_by) {
+  switch (sort_field.slice(0, 5)) {
     case "ratio": format = value => value.toFixed(3);     break;
     case "views": format = value => format_number(value); break;
   }
@@ -761,13 +749,13 @@ function compose_stats_percentiles(results_sorted, date, what, show_by, sort_by)
   const rs_len = results_sorted.length;
 
   // Calculate stats from sorted results
-  const max = format(results_sorted[         0]?.[field] || 0);
-  const min = format(results_sorted[rs_len - 1]?.[field] || 0);
+  const max = format(results_sorted[         0]?.[sort_field] || 0);
+  const min = format(results_sorted[rs_len - 1]?.[sort_field] || 0);
 
   // Simple percentile approximations (array is already sorted)
   const get_percentile = percent => {
     const index = Math.floor((100 - percent) / 100 * rs_len);
-    return format(results_sorted[index]?.[field] || 0);
+    return format(results_sorted[index]?.[sort_field] || 0);
   };
 
   const percentile10 = get_percentile(10);
@@ -782,8 +770,8 @@ function compose_stats_percentiles(results_sorted, date, what, show_by, sort_by)
       'role ="button" tabindex="0" ' +
       'onkeydown="if ((event.key === \'Enter\') || (event.key === \' \')) event.preventDefault();" ' +
       'onkeyup  ="if ((event.key === \'Enter\') || (event.key === \' \')) ' +
-                 'goto_percentile(this, \'' + what + '\', \'' + field + '\');" ' +
-      'onclick  ="goto_percentile(this, \'' + what + '\', \'' + field + '\')" ' +
+                 'goto_percentile(this, \'' + what + '\', \'' + sort_field + '\');" ' +
+      'onclick  ="goto_percentile(this, \'' + what + '\', \'' + sort_field + '\')" ' +
       '>' + format_nowrap(text) + '</span>';
 
   stats_percentiles_text_inner[what] =     // 6px is padding + border of the span-btn (matches rightmost one)

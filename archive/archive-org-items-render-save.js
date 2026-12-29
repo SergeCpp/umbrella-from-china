@@ -116,6 +116,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   // Create curr expanded results array
   const results_curr_ids = {};
   const results_curr_exp = [];
+
   for (const item of results_curr) {
     results_curr_ids[item.identifier] = true;
     results_curr_exp.push({ ...item,
@@ -146,6 +147,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   // Add items from  results_prev that absent in results_curr
   // Create a map of results_prev by identifier
   const map_prev = {};
+
   for (const item of results_prev) {
     if (!results_curr_ids[item.identifier]) {
       only_prev++;
@@ -179,6 +181,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   // Create prev expanded results array
   // Add items from results_curr that absent in results_prev
   const results_prev_exp = [...results_prev]; // Make copy
+
   for (const item of results_curr) {
     if (!map_prev[item.identifier]) {
       only_curr++;
@@ -194,8 +197,17 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   only_both = curr_length - only_curr - only_prev;
 
   // Sort expanded arrays for rank changes calculations (prev and curr) and show in list (curr)
-  sort_results(results_prev_exp, show_by, sort_by);
-  sort_results(results_curr_exp, show_by, sort_by);
+  let sort_field;
+
+  switch (show_by + sort_by) {
+    case "old-23-7" + "ratio": sort_field = "ratio_old"; break;
+    case "old-23-7" + "views": sort_field = "views_old"; break;
+    case "all-30-7" + "ratio": sort_field = "ratio_all"; break;
+    case "all-30-7" + "views": sort_field = "views_all"; break;
+  }
+
+  sort_results(results_prev_exp, sort_field);
+  sort_results(results_curr_exp, sort_field);
 
   // For use in compose_stats_percentiles
   const results_prev_sorted = [];
@@ -206,6 +218,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   // Set is_both actual values in curr expanded results
   // Fill in results_curr_sorted
   const map_curr_exp = {};
+
   for (const item of results_curr_exp) {
     const identifier =      item.identifier;
     const item_prev  =  map_prev[identifier];
@@ -216,7 +229,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
 
     map_curr_exp[identifier] = item;
 
-    if (!item.is_prev) results_curr_sorted.push(item);
+    if (!item.is_prev) results_curr_sorted.push(item); // Lighter than push(item[sort_field])
   }
 
   // Traverse prev expanded and set index_prev in curr expanded
@@ -227,7 +240,7 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
 
     item_curr_exp.index_prev = index;
 
-    if (!item_curr_exp.no_prev) results_prev_sorted.push(item);
+    if (!item_curr_exp.no_prev) results_prev_sorted.push(item); // Lighter than push(item[sort_field])
   }
 
   ////////
@@ -422,7 +435,8 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   process_du_render.pre = performance.now() - time_0;
 
   setTimeout(render_results_dom, 0,
-    results_prev_sorted, date_prev, results_curr_sorted, date_curr, results_curr_exp, curr_length,
+    results_prev_sorted, date_prev, results_curr_sorted, date_curr, sort_field,
+    results_curr_exp, curr_length,
     curr_exp_totals, curr_exp_total, curr_exp_media,
     only_prev, only_curr, only_both, plain_items, subst_items,
     horz_marks, vert_marks, rank_marks, mood_marks,
@@ -436,7 +450,8 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
 }
 
 function render_results_dom(
-    results_prev_sorted, date_prev, results_curr_sorted, date_curr, results_curr_exp, curr_length,
+    results_prev_sorted, date_prev, results_curr_sorted, date_curr, sort_field,
+    results_curr_exp, curr_length,
     curr_exp_totals, curr_exp_total, curr_exp_media,
     only_prev, only_curr, only_both, plain_items, subst_items,
     horz_marks, vert_marks, rank_marks, mood_marks,
@@ -473,8 +488,8 @@ function render_results_dom(
   ////////////////////////////////////////////////////////////
   // Both stats displaying. Takes 0.7 ms for these three calls
   //
-  compose_stats_percentiles(results_prev_sorted, date_prev, "prev", show_by, sort_by);
-  compose_stats_percentiles(results_curr_sorted, date_curr, "curr", show_by, sort_by);
+  compose_stats_percentiles(results_prev_sorted, date_prev, "prev", sort_field);
+  compose_stats_percentiles(results_curr_sorted, date_curr, "curr", sort_field);
    //
    render_stats_percentiles(container);
 
