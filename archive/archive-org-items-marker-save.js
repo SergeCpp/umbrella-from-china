@@ -20,7 +20,7 @@ function restore_focus() {
 /* Chain Arrows : China Rose */
 
 function set_elem_keyup(elem) {
-  elem.onkeyup = (event) => {
+  elem.onkeyup = event => {
     const key = event.key;
     if ((key === 'Enter') || (key === ' ')) {
       elem.click();
@@ -33,7 +33,7 @@ function set_elem_keydown_line(elem, elem_prev, elem_next, elem_beg, elem_end, d
       ? ['ArrowLeft', 'ArrowRight'] : direction === "vert"
       ? ['ArrowUp',   'ArrowDown' ] : [];
 
-  elem.onkeydown = (event) => {
+  elem.onkeydown = event => {
     const key = event.key;
     if ((key === 'Enter') || (key === ' ')) {
       event.preventDefault();
@@ -737,6 +737,8 @@ function compose_stats_percentiles(results_sorted, date, what, sort_field) {
   switch (sort_field.slice(0, 5)) {
     case "ratio": format = value => value.toFixed(3);     break;
     case "views": format = value => format_number(value); break;
+
+    default: return; // Unknown sort_field
   }
 
   // Show stats: Min, 10%, 25%, 50%, 75%, 90%, Max

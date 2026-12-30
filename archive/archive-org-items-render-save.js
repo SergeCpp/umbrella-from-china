@@ -1,4 +1,4 @@
-/* How to show and sort items */
+/* How to show and sort items (listed in the order of clickable table headers that toggle values) */
 
 let  title_is           = "title";      // "title"      / "identifier"
 let   show_by           = "old-23-7";   // "old-23-7"   / "all-30-7"
@@ -199,11 +199,14 @@ function render_results(results_prev, date_prev, results_curr, date_curr, result
   // Sort expanded arrays for rank changes calculations (prev and curr) and show in list (curr)
   let sort_field;
 
-  switch (show_by + sort_by) {
-    case "old-23-7" + "ratio": sort_field = "ratio_old"; break;
-    case "old-23-7" + "views": sort_field = "views_old"; break;
-    case "all-30-7" + "ratio": sort_field = "ratio_all"; break;
-    case "all-30-7" + "views": sort_field = "views_all"; break;
+  switch (sort_by +  show_by)  {
+    case "ratio"  + "old-23-7" : sort_field = "ratio_old"; break;
+    case "ratio"  + "all-30-7" : sort_field = "ratio_all"; break;
+
+    case "views"  + "old-23-7" : sort_field = "views_old"; break;
+    case "views"  + "all-30-7" : sort_field = "views_all"; break;
+
+    default: return; // Unknown values
   }
 
   sort_results(results_prev_exp, sort_field);
