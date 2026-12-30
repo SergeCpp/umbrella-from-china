@@ -703,26 +703,31 @@ function low_first(str) {
 
 /* Sorting */
 
-function sort_results(results, sort_field) {
-  let sort_field_2 = null;
-  let sort_field_3 = null;
+// Descending by value: max >> min
+//  Ascending by time : min >> max
 
+// 0.4 ms
+
+const  cmp_ratio_old = (a, b) =>
+  (b.ratio_old - a.ratio_old) || (b.ratio_23 - a.ratio_23) || (b.ratio_7 - a.ratio_7) || (a.time_all - b.time_all);
+
+const  cmp_ratio_all = (a, b) =>
+  (b.ratio_all - a.ratio_all) || (b.ratio_30 - a.ratio_30) || (b.ratio_7 - a.ratio_7) || (a.time_all - b.time_all);
+
+const  cmp_views_old = (a, b) =>
+  (b.views_old - a.views_old) || (b.views_23 - a.views_23) || (b.views_7 - a.views_7) || (a.time_all - b.time_all);
+
+const  cmp_views_all = (a, b) =>
+  (b.views_all - a.views_all) || (b.views_30 - a.views_30) || (b.views_7 - a.views_7) || (a.time_all - b.time_all);
+
+function  sort_results(results, sort_field) {
   switch (sort_field) {
-    case "ratio_old": sort_field_2 = "ratio_23"; sort_field_3 = "ratio_7"; break;
-    case "views_old": sort_field_2 = "views_23"; sort_field_3 = "views_7"; break;
-    case "ratio_all": sort_field_2 = "ratio_30"; sort_field_3 = "ratio_7"; break;
-    case "views_all": sort_field_2 = "views_30"; sort_field_3 = "views_7"; break;
+    case "ratio_old":  results .sort(cmp_ratio_old); return;
+    case "ratio_all":  results .sort(cmp_ratio_all); return;
 
-    default: return; // Unknown sort_field
+    case "views_old":  results .sort(cmp_views_old); return;
+    case "views_all":  results .sort(cmp_views_all); return;
   }
-
-  // Descending by value: max >> min
-  //  Ascending by time : min >> max
-  results.sort((above, below) =>
-    (below[sort_field  ] - above[sort_field  ]) ||
-    (below[sort_field_2] - above[sort_field_2]) ||
-    (below[sort_field_3] - above[sort_field_3]) ||
-    (above.time_all      - below.time_all     ));
 }
 
 /* Stats */
