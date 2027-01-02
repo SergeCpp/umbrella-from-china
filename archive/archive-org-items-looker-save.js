@@ -87,6 +87,11 @@ function init_tabs() {
     const button = document.getElementById('tab-' + tab);
     if  (!button)  return;
 
+    button.oncontextmenu = event => {
+      event.preventDefault();
+      tab_invert(tab, event.shiftKey);
+    };
+
     button.onclick = event => tab_click(tab, event.shiftKey, event.ctrlKey, event.altKey);
 
     button.onkeyup = event => {
@@ -107,6 +112,7 @@ function init_tabs() {
       const is_next = (key === 'ArrowRight') || (key === 'ArrowDown');
 
       if  (!is_prev && !is_next) return;
+
       event.preventDefault();
 
       const size = tab_names.length;
@@ -526,7 +532,7 @@ function tab_mark(tab, changed, filtered) {
   const button = document.getElementById('tab-' + tab);
   if  (!button)  return;
 
-  button.classList.toggle(     'changed', changed || !filtered);
+  button.classList.toggle(     'changed', changed || !filtered); // Class 'changed' semantics is broader than changed state
   button.classList.toggle('not-filtered',            !filtered);
 }
 
@@ -554,6 +560,22 @@ function tab_switch(tab, shift) {
 }
 
 // Click Handlers
+
+function tab_invert(tab, shift) {
+  if (shift) {
+    for (const tab of tab_names)
+      tab_invert(tab, false);
+
+    return;
+  }
+
+  const button = document.getElementById('tab-' + tab);
+  if  (!button)  return;
+
+  if  (!button.classList.contains('changed')) return; // See tab_mark for class 'changed' semantics
+
+  button.classList.toggle('inverted');
+}
 
 function tab_click(tab, shift, ctrl, alt) {
   if (alt)
@@ -592,7 +614,12 @@ function tab_layout_upd() {
 function tab_get(tab) {
   if (tab === tab_active) tab_update(tab);
 
-  return { changed: tab_is_changed(tab), values: tab_input_values[tab] };
+  const button = document.getElementById('tab-' + tab);
+  if  (!button)  return null;
+
+  const inverted = button.classList.contains('inverted');
+
+  return { changed: tab_is_changed(tab), inverted, values: tab_input_values[tab] };
 }
 
 function tab_filter_inputs() {
@@ -868,6 +895,7 @@ function date_change_menu(what, half_view = 3) {
       }
 
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'].includes(key)) return;
+
       event.preventDefault();
 
       const opts = Array.from(menu.children);

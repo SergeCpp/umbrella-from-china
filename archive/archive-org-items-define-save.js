@@ -199,7 +199,7 @@ function get_filter_info(input_values) {
     get_section("subjects"    ),
     get_section("descriptions"),
 
-    input_values,
+    input_values, !"invert-results",
 
     "no-wait");
 
@@ -273,7 +273,7 @@ function process_filter() {
     get_section("subjects"    ),
     get_section("descriptions"),
 
-    inputs_filter.values);
+    inputs_filter.values, inputs_filter.changed && inputs_filter.inverted);
 
   if (results_filter.error) {
     process_error(results_filter.error);
@@ -319,7 +319,7 @@ function process_filter() {
       get_section("subjects"    ),
       get_section("descriptions"),
 
-      inputs.values);
+      inputs.values, inputs.inverted);
 
     if (marks.error) {
       process_error(marks.error);

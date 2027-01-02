@@ -244,7 +244,7 @@ function filter_route(
   sect_subjects,
   sect_descriptions,
 
-  input_values,
+  input_values, invert_results,
 
   no_wait = false) {
 
@@ -1001,7 +1001,29 @@ function filter_route(
     results_curr = filtered_sets.curr;
   }
 
-  // Filter Route Done
+  // 8. Whether we need to invert the results
+  if (invert_results) {
+    const base_date = { base: "year", min_ms: -Infinity, max_ms: Infinity };
+
+    const base_prev = filter_base(base_prev_items, base_prev_date,
+      base_date, base_date, base_date, base_date,
+      null, null, null, false);
+
+    const base_curr = filter_base(base_curr_items, base_curr_date,
+      base_date, base_date, base_date, base_date,
+      null, null, null, false);
+
+    const results_prev_ids = {};
+    const results_curr_ids = {};
+
+    for (const item of results_prev) results_prev_ids[item.identifier] = true;
+    for (const item of results_curr) results_curr_ids[item.identifier] = true;
+
+    results_prev = base_prev.filter(item => !results_prev_ids[item.identifier]);
+    results_curr = base_curr.filter(item => !results_curr_ids[item.identifier]);
+  }
+
+  // 9. Filter Route Done
   return { done: true, prev: results_prev, curr: results_curr };
 }
 

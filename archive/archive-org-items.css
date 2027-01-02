@@ -15,6 +15,7 @@
 .tab-row.compact {
   align-items: stretch;
   flex-direction: column;
+  row-gap: 3px; /* Medium, between borders */
 }
 .tab-row.compact .tab-btn {
   flex-basis: auto;
@@ -195,6 +196,70 @@
 }
 .tab-btn.tab-e.changed.active:hover {
   border-bottom-color: hsl(0.91turn 75% 71%);
+}
+
+.tab-btn.tab-a.changed.inverted {
+  border-top-color: hsl(0.07turn 75% 83%);
+}
+.tab-btn.tab-b.changed.inverted {
+  border-top-color: hsl(0.42turn 75% 68%);
+}
+.tab-btn.tab-c.changed.inverted {
+  border-top-color: #d4d4d4;  /* Gray83 */
+}
+.tab-btn.tab-d.changed.inverted {
+  border-top-color: hsl(0.58turn 75% 83%);
+}
+.tab-btn.tab-e.changed.inverted {
+  border-top-color: hsl(0.91turn 75% 83%);
+}
+
+.tab-btn.tab-a.changed.inverted:hover {
+  border-top-color: hsl(0.07turn 75% 80%);
+}
+.tab-btn.tab-b.changed.inverted:hover {
+  border-top-color: hsl(0.42turn 75% 65%);
+}
+.tab-btn.tab-c.changed.inverted:hover {
+  border-top-color: #cccccc;  /* Gray80 */
+}
+.tab-btn.tab-d.changed.inverted:hover {
+  border-top-color: hsl(0.58turn 75% 80%);
+}
+.tab-btn.tab-e.changed.inverted:hover {
+  border-top-color: hsl(0.91turn 75% 80%);
+}
+
+.tab-btn.tab-a.changed.inverted.active {
+  border-top-color: hsl(0.07turn 75% 77%);
+}
+.tab-btn.tab-b.changed.inverted.active {
+  border-top-color: hsl(0.42turn 75% 59%);
+}
+.tab-btn.tab-c.changed.inverted.active {
+  border-top-color: #c4c4c4;  /* Gray77 */
+}
+.tab-btn.tab-d.changed.inverted.active {
+  border-top-color: hsl(0.58turn 75% 77%);
+}
+.tab-btn.tab-e.changed.inverted.active {
+  border-top-color: hsl(0.91turn 75% 77%);
+}
+
+.tab-btn.tab-a.changed.inverted.active:hover {
+  border-top-color: hsl(0.07turn 75% 71%);
+}
+.tab-btn.tab-b.changed.inverted.active:hover {
+  border-top-color: hsl(0.42turn 75% 53%);
+}
+.tab-btn.tab-c.changed.inverted.active:hover {
+  border-top-color: #b5b5b5;  /* Gray71 */
+}
+.tab-btn.tab-d.changed.inverted.active:hover {
+  border-top-color: hsl(0.58turn 75% 71%);
+}
+.tab-btn.tab-e.changed.inverted.active:hover {
+  border-top-color: hsl(0.91turn 75% 71%);
 }
 
 .tab-btn.tab-a.not-filtered {
@@ -582,7 +647,7 @@ body:has(.tab-btn.not-filtered) #process-filter:active {
 }
 
 .span-btn {
-  border-color: white; /* Invisible border */
+  border-color: white; /* Not visible border */
   border-radius: 3px; /* The same as for text input */
   border-style: solid;
   border-width: 2px;
